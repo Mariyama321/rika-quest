@@ -572,6 +572,7 @@ body.dexonly .dexgrid .mcard.unseen, body.dexonly .dexgrid .mcard.seenonly{displ
 .lfbar{display:flex;gap:6px;align-items:center;margin:10px 0 8px;position:sticky;top:0;z-index:5;background:var(--bg,#eef7e9);padding:6px 0}.lfbar select{font:inherit;font-size:14px;padding:6px 8px;border-radius:10px;border:2px solid #24324a;background:#fff;max-width:42%}
 .grid4{grid-template-columns:repeat(4,1fr)!important;gap:6px!important}.grid4 .mcard{padding:6px 4px!important}.grid4 .mcard .mon{width:52px!important;height:52px!important;margin:0 auto}.grid4 .mcard b{font-size:11px;line-height:1.2;word-break:break-all}.grid4 .mcard.sel{outline:3px solid #e8475a}
 .detail-h{display:block;margin-bottom:4px;color:#5a6b85}
+.tc-daily{background:#fff6d8;border:2px solid #ffd23f;border-radius:14px;padding:8px;margin:6px 0 8px}.tc-b.dl{flex:1;min-width:46%}.tcbar{display:block;height:6px;border-radius:4px;background:#dfe6ee;margin-top:4px;overflow:hidden}.tcbar i{display:block;height:100%;background:#24a865}
 .qsubtabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 6px}
 .qsubtab{display:flex;align-items:center;gap:8px;padding:10px;border-radius:16px;border:3px solid var(--qc);background:#fff;color:var(--ink,#24324a);text-align:left;font:inherit;cursor:pointer;box-shadow:0 4px 0 rgba(36,50,74,.18)}
 .qsubtab .qs-ic{font-size:28px;line-height:1}
@@ -4019,7 +4020,7 @@ function wildLv(base, boss){ return enemyLv(base, boss).lv; }
 /* 強い相手ほど EXP が多い */
 const xp = n => Math.round(n*(1+((B&&B.wild)?B.wild.lv:1)/15));
 
-const APP_NO = "v76";
+const APP_NO = "v77";
 let save = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===2){ for(const [id,o] of Object.entries(s.owned)) if(o.form==null && SP[id]) o.form = formIdx(id,o.lv); if(!s.wrongEver) s.wrongEver=Object.fromEntries(Object.keys(s.wrong||{}).map(k=>[k,1])); cleanGone(s); return s; } }catch(e){}
@@ -4684,7 +4685,7 @@ function showMap(){
   h += '<!--BKTOP-->';
   const rg = grantRares(), mg = grantMegas(), ug = grantUR(), umg = grantUMegas(); if(rg.length||mg.length||ug.length||umg.length) h += `<div class="gets">${umg.map(umegaCard).join("")}${ug.map(urCard).join("")}${mg.map(megaCard).join("")}${rg.map(rareCard).join("")}</div>`;
   { const rc=rewardCards(); if(rc) h += `<div class="gets">${rc}</div>`; }
-  h += ybCardHTML() + testCardHTML() + weekNote() + dayNote();
+  h += (testOn()? testCardHTML() + ybCardHTML() : ybCardHTML() + testCardHTML()) + weekNote() + dayNote();
   const evoId = [...DEX_ORDER,...RARE_ORDER,...QD_ORDER,...MEGA_ORDER,...UR_ORDER,...dayIds()].find(id=>canEvo(id));
   if(evoId) h += `<button class="card prof gift" id="evoNote"><div class="mon" style="width:52px;height:52px;flex:none">${artMine(evoId)}</div><div style="text-align:left"><p>しんかできるなかまがいるよ！</p><p style="font-weight:500">${esc(nameOf(evoId))}をしんかさせよう。タップで「なかま」へ。</p></div></button>`;
   const giftReady = !save.owned.toratch && save.cleared["rika-11|s1"];
@@ -4825,7 +4826,7 @@ let partyJump=false;
 function showParty(){
   const lead = save.party[0], o = save.owned[lead], s = SP[lead];
   const nf = s.forms[curF(lead)+1];
-  const idsAll = [...new Set([KAISER, ...YB_MON, ...GACHA_ORDER, ...UR_ORDER, ...UMEGA_ORDER, ...DEX_ORDER, ...WEEK_ORDER, ...dayIds(), ...RARE_ORDER, ...QD_ORDER, ...MEGA_ORDER])].filter(id=>save.owned[id]&&SP[id]), ids=lfApply("party", idsAll);
+  const idsAll = [...new Set([EMPEROR, KAISER, ...YB_MON, ...GACHA_ORDER, ...UR_ORDER, ...UMEGA_ORDER, ...DEX_ORDER, ...WEEK_ORDER, ...dayIds(), ...RARE_ORDER, ...QD_ORDER, ...MEGA_ORDER])].filter(id=>save.owned[id]&&SP[id]), ids=lfApply("party", idsAll);
   if(!partySel || !save.owned[partySel]) partySel = lead;
   const d = partySel, dO = save.owned[d], inP = save.party.includes(d);
   app.innerHTML = `<h2 class="sec-h">なかま</h2>
@@ -4874,7 +4875,7 @@ function showDex(){
   const DEXO = DEX_ORDER.filter(monOpen), caught = DEXO.filter(id=>save.owned[id]).length, seen = DEXO.filter(id=>save.seen[id]).length;
   const UMO = UMEGA_ORDER.filter(id=>unitOpen(UNITS.find(u=>u.id===UMEGA[id].unit))), MGO = MEGA_ORDER.filter(id=>!MEGA[id].where.unit || unitOpen(UNITS.find(u=>u.id===MEGA[id].where.unit)));
   const cnt = ids => `${ids.filter(id=>save.owned[id]).length}/${ids.length}`;
-  const CATS = [["main","ずかん",cnt(DEXO)],["rare","都道府県",cnt(RARE_ORDER)],["mega","メガ",cnt(MGO)],["umega","ウルトラメガ",cnt(UMO)],["week","曜日",cnt(WEEK_ORDER)],["day","日替わり",String(dayIds().length)],["qd","ダンジョン",cnt(QD_ORDER)],["ur","ウルトラレア",cnt([...UR_ORDER,KAISER])],["gacha","ガチャ",cnt(GACHA_ORDER)],["sp","とくべつ",cnt([KAISER,...YB_MON])]];
+  const CATS = [["main","ずかん",cnt(DEXO)],["rare","都道府県",cnt(RARE_ORDER)],["mega","メガ",cnt(MGO)],["umega","ウルトラメガ",cnt(UMO)],["week","曜日",cnt(WEEK_ORDER)],["day","日替わり",String(dayIds().length)],["qd","ダンジョン",cnt(QD_ORDER)],["ur","ウルトラレア",cnt([...UR_ORDER,KAISER])],["gacha","ガチャ",cnt(GACHA_ORDER)],["sp","とくべつ",cnt([EMPEROR,KAISER,...YB_MON])]];
   if(!CATS.some(c=>c[0]===dexCat)) dexCat="main";
   let h = `<h2 class="sec-h">モンスターずかん</h2><p class="dexcount">つかまえた ${caught}・見つけた ${seen}・ぜんぶで ${DEXO.length}</p>`;
   h += `<label class="dexown"><input type="checkbox" id="dexown" ${dexOwn?"checked":""}> なかまにしたモンスターだけ見る</label>`;
@@ -4902,8 +4903,8 @@ function showDex(){
     return `<button class="card mcard ${own?'':'seenonly'}" data-id="${id}"><span class="no">${no}</span><div class="mon">${(own?artMine(id):art(id,1,{sil:true}))}</div><b>${esc(own?nameOf(id):SP[id].forms[0].n)}</b>${own?typesChip(id):'<span class="mini">見つけた</span>'}</button>`;
   }).join("")}</div>`;
   }
-  if(dexCat==="sp"){ const HOW={[KAISER]:"アタックテスト対策の8モードを全部★3", yb_tenbin:"理科 第16回「てこ」のおわびのプレゼント（アプリを開くと自動でなかまに）", yb_shitenou:"理科 第16回「てこ」を11/30までに全部★3（でんせつのすみかもふくむ）", yb_phoenix:"理科・社会の第11〜15回を12/14までに全部★3"};
-    h += `<h2 class="sec-h" style="margin-top:14px">とくべつなモンスター</h2><p class="dexcount">テスト対策ややりこみボーナスでもらえるモンスター。「なかま」の一覧ではいちばん上のほうにいるよ。</p><div class="grid3 dexgrid">${[KAISER,...YB_MON].map(id=>save.owned[id]?`<button class="card mcard urcell" data-id="${id}"><span class="no">とくべつ</span><div class="mon">${artMine(id)}</div><b>${esc(nameOf(id))}</b>${typesChip(id)}<small class="mini">${esc(HOW[id]||"")}</small></button>`:`<div class="card mcard unseen"><span class="no">とくべつ</span><div class="mon">${art(id,1,{sil:true})}</div><b>？？？</b><small class="mini">${esc(HOW[id]||"")}</small></div>`).join("")}</div>`; }
+  if(dexCat==="sp"){ const HOW={[EMPEROR]:"アタックテスト（第11〜15回）対策の8モードを全部★3（カイザーをもっていること）", [KAISER]:"アタックテスト対策の8モードを全部★3", yb_tenbin:"理科 第16回「てこ」のおわびのプレゼント（アプリを開くと自動でなかまに）", yb_shitenou:"理科 第16回「てこ」を11/30までに全部★3（でんせつのすみかもふくむ）", yb_phoenix:"理科・社会の第11〜15回を12/14までに全部★3"};
+    h += `<h2 class="sec-h" style="margin-top:14px">とくべつなモンスター</h2><p class="dexcount">テスト対策ややりこみボーナスでもらえるモンスター。「なかま」の一覧ではいちばん上のほうにいるよ。</p><div class="grid3 dexgrid">${[EMPEROR,KAISER,...YB_MON].map(id=>save.owned[id]?`<button class="card mcard urcell" data-id="${id}"><span class="no">とくべつ</span><div class="mon">${artMine(id)}</div><b>${esc(nameOf(id))}</b>${typesChip(id)}<small class="mini">${esc(HOW[id]||"")}</small></button>`:`<div class="card mcard unseen"><span class="no">とくべつ</span><div class="mon">${art(id,1,{sil:true})}</div><b>？？？</b><small class="mini">${esc(HOW[id]||"")}</small></div>`).join("")}</div>`; }
   if(dexCat==="gacha") h += `<h2 class="sec-h" style="margin-top:14px">ガチャのモンスター</h2><p class="dexcount">カードバトルのガチャで出る、ガチャ限定のモンスター</p><div class="grid3 dexgrid">${GACHA_ORDER.map(id=>save.owned[id]?`<button class="card mcard rarecell" data-id="${id}"><span class="no">${GACHA_MON[id].gacha===3?'SSR':'SR'}</span><div class="mon">${artMine(id)}</div><b>${esc(nameOf(id))}</b>${typesChip(id)}</button>`:`<div class="card mcard unseen"><span class="no">${GACHA_MON[id].gacha===3?'SSR':'SR'}</span><div class="mon">${art(id,1,{sil:true})}</div><b>？？？</b></div>`).join("")}</div>`;
   if(dexCat==="ur") h += `<h2 class="sec-h" style="margin-top:14px">ウルトラレア</h2><p class="dexcount">算数4「ぶんすうの城」の分数カードを全部★3にすると…</p><div class="grid3 dexgrid">${UR_ORDER.map(id=>save.owned[id]?`<button class="card mcard urcell" data-id="${id}"><span class="no">ウルトラレア</span><div class="mon">${artMine(id)}</div><b>${esc(nameOf(id))}</b>${typesChip(id)}</button>`:`<div class="card mcard unseen"><span class="no">ウルトラレア</span><div class="mon">${art(id,1,{sil:true})}</div><b>？？？</b></div>`).join("")}</div>`;
   const uc = UMO.filter(id=>save.owned[id]).length, wc = WEEK_ORDER.filter(id=>save.owned[id]).length;
@@ -5456,7 +5457,9 @@ const weekToday = () => "week_"+new Date().getDay();
    - TEST: アタックテスト（第6〜10回）は 11/16 まで。ごちゃまぜ（第6〜9回）は期間後も遊べる
    - 問題は単元の4択からその場で作る（一問一答＝答えが短い問題を文字タイルに、○×＝正しい答えかまちがいの答えをしめす）。まちがいは元の問題のキーで記録＝ニガテの森にも入る
    ============================================================ */
-const TEST = {end:"2026-11-16", name:"アタックテスト（第6〜10回）", mixNos:[6,7,8,9], testNos:[6,7,8,9,10]};
+/* v77: 「12/16に11〜15回のテスト。徹底的に反復してテストでいい点が取れるように」→ 対象を第11〜15回に切りかえ（★の記録は t2| で別にとる） */
+const TEST = {key:"t2", end:"2026-12-16", name:"アタックテスト（第11〜15回）", lab:"第11〜15回", mixNos:[11,12,13,14,15], testNos:[11,12,13,14,15]};
+const tbk = (sj,m) => TEST.key+"|"+sj+"|"+m;
 const testOn = () => today() <= TEST.end;
 const MIX_MODES = [["tile","一問一答","文字をえらんで答えを作る"],["haya","早押し","ライバルとピンポン早押し対決！"],["time","タイムアタック","時間内に答えよう"],["ox","○×クイズ","正しいか、まちがいか"]];
 const mixUnits = (subj, nos) => UNITS.filter(u=>u.subject===subj && nos.includes(u.no) && unitOpen(u));
@@ -5475,17 +5478,26 @@ function mixMake(subj, mode, nos){
     if(out.length>=(endless?8:12)) break; }
   return out;
 }
+/* きょうの反復：テスト範囲の全部の問題（図・表・線つなぎもふくむ）から20問。まちがえた問題 → まだ1回で正解していない問題 → それ以外 の順にえらぶ */
+function tdAll(subj){ const a=[]; for(const u of mixUnits(subj,TEST.testNos)) u.stages.forEach(st=>st.qs.forEach((q,i)=>a.push({q,key:qKey(u.id,st.id,i)}))); return a; }
+function tdQueue(subj){ const a=tdAll(subj), ok=save.okOnce||{};
+  const w=shuffle(a.filter(x=>save.wrong[x.key])), n=shuffle(a.filter(x=>!save.wrong[x.key]&&!ok[x.key])), r=shuffle(a.filter(x=>!save.wrong[x.key]&&ok[x.key]));
+  return [...w.slice(0,10), ...n, ...r].slice(0,20).map(x=>({q:x.q, key:x.key})); }
+function tdStat(subj){ const a=tdAll(subj), ok=save.okOnce||{}; return {all:a.length, ok:a.filter(x=>ok[x.key]&&!save.wrong[x.key]).length, wrong:a.filter(x=>save.wrong[x.key]).length}; }
+const tdDay = () => { const t=today(), d=save.tdaily||(save.tdaily={}); return d[t]||(d[t]={}); };
+function tdStreak(){ const d=save.tdaily||{}; let n=0, t=today(); if(!(d[t]&&d[t].理科&&d[t].社会)) t=dayAdd(t,-1); while(d[t]&&d[t].理科&&d[t].社会){ n++; t=dayAdd(t,-1); } return n; }
 function startMix(subj, mode){
   if(mode==="haya") return startHaya(subj);
   let queue, name;
   if(mode==="review"){ const ids=new Set(mixUnits(subj,TEST.testNos).map(u=>u.id)), all=[];
     for(const u of mixUnits(subj,TEST.testNos)) u.stages.forEach(st=>st.qs.forEach((q,i)=>{ const k=qKey(u.id,st.id,i); if(save.wrong[k]) all.push({q,key:k}); }));
-    queue=shuffle(all).slice(0,15); name=`${subj} 第6〜10回 ふくしゅう`; if(!ids.size||!queue.length) return; }
-  else if(mode==="endless"){ queue=mixMake(subj, "endless", TEST.testNos); name=`${subj} むげんチャレンジ（第6〜10回）`; }
+    queue=shuffle(all).slice(0,15); name=`${subj} ${TEST.lab} ふくしゅう`; if(!ids.size||!queue.length) return; }
+  else if(mode==="endless"){ queue=mixMake(subj, "endless", TEST.testNos); name=`${subj} むげんチャレンジ（${TEST.lab}）`; }
+  else if(mode==="daily"){ queue=tdQueue(subj); name=`${subj} きょうの反復（${TEST.lab}）`; }
   else { queue=mixMake(subj, mode); name=`${subj}ごちゃまぜ（${MIX_MODES.find(m=>m[0]===mode)[1]}）`; }
   if(!queue.length) return;
   showTabs(false);
-  const us=mixUnits(subj, mode==="review"||mode==="endless"?TEST.testNos:TEST.mixNos), pool=us.flatMap(u=>Object.keys(u.monsters).filter(k=>k!==u.legend));
+  const us=mixUnits(subj, mode==="review"||mode==="endless"||mode==="daily"?TEST.testNos:TEST.mixNos), pool=us.flatMap(u=>Object.keys(u.monsters).filter(k=>k!==u.legend));
   B = {colBefore:prefLevels(), u:{id:"mix", stages:[]}, sid:"mix", mix:{subj, mode, timed:mode==="time"||mode==="haya"}, endOk:0, name, queue, total:queue.length, pool, lvBase:8, hearts:MAX_HP, lead:save.party[0],
        wild:null, combo:0, maxCombo:0, mistakes:0, n:0, used:{}, power:false, luck:false,
        caught:[], defeated:0, evoReady:[], lvups:{}, ballsGot:0, busy:false, swapOpen:false, hp:{}, guard:false, lure:false, newMoves:[]};
@@ -5514,8 +5526,14 @@ function testCardHTML(){
   const on=testOn(), subs=["理科","社会"].filter(sj=>mixUnits(sj,TEST.mixNos).length);
   if(!subs.length) return "";
   const wrongN = sj => mixUnits(sj,TEST.testNos).reduce((n,u)=>n+Object.keys(save.wrong).filter(k=>k.startsWith(u.id+"|")).length,0);
-  return `<div class="card testcard"><b class="tc-h">${on?`📝 ${TEST.name}対策　〜${+TEST.end.slice(5,7)}/${+TEST.end.slice(8)}まで`:'第6〜9回 ごちゃまぜ'}</b><span class="mini">第6〜9回の問題がまざって出るよ。答え方をえらぼう！</span><span class="mini tc-goal">${save.owned[KAISER]?'🏆 全部★3クリア！ アタックカイザーがなかまになった（ひろばでカードバトル）':`🏆 8つ全部★3（まちがい0）で、いままでで一番強いモンスターとカードバトルが手に入る！　いま ★3 ${["理科","社会"].map(sj=>MIX_MODES.filter(([m])=>((save.testBest||{})[sj+"|"+m]||0)>=3).length).reduce((a,b)=>a+b,0)} / 8`}</span>
-    ${subs.map(sj=>`<div class="tc-row"><span class="tc-s">${sj}</span>${MIX_MODES.map(([k,n,d])=>{ const st=(save.testBest||{})[sj+"|"+k]||0; return `<button class="tc-b ${st>=3?'s3':''}" data-mix="${sj}|${k}" title="${d}">${n}<small>${st?'★'.repeat(st)+'☆'.repeat(3-st):'☆☆☆'}</small></button>`; }).join("")}<button class="tc-b rv" data-mix="${sj}|review" ${wrongN(sj)?'':'disabled'}>ふくしゅう${wrongN(sj)?`（${wrongN(sj)}）`:''}</button><button class="tc-b inf" data-mix="${sj}|endless">♾ むげんチャレンジ<small>第6〜10回が終わりなく出る・5問正解でチケット</small></button></div>`).join("")}</div>`;
+  const days=Math.max(0, Math.round((new Date(TEST.end+"T00:00:00")-new Date(today()+"T00:00:00"))/864e5)), dd=tdDay(), stk=tdStreak();
+  const tb=save.testBest||{}, n3=["理科","社会"].map(sj=>MIX_MODES.filter(([m])=>(tb[tbk(sj,m)]||0)>=3).length).reduce((a,b)=>a+b,0);
+  const goal = save.owned[EMPEROR]?'🏆 全部★3クリア！ アタックエンペラーがなかまになった':save.owned[KAISER]?`🏆 8つ全部★3（まちがい0）で、カイザーをこえる<b>アタックエンペラー</b>！　いま ★3 ${n3} / 8`:`🏆 8つ全部★3（まちがい0）で、いままでで一番強いモンスターとカードバトルが手に入る！　いま ★3 ${n3} / 8`;
+  return `<div class="card testcard"><b class="tc-h">${on?`📝 ${TEST.name}対策　${+TEST.end.slice(5,7)}/${+TEST.end.slice(8)}まで${days?`（あと${days}日）`:'（きょう！）'}`:`${TEST.lab} ごちゃまぜ`}</b>
+    ${on?`<div class="tc-daily"><b>📅 きょうの反復</b><span class="mini">毎日、理科と社会を20問ずつ。終わったら「もう一度」で次の20問もできるよ。まちがえた問題と、まだ1回で正解していない問題から先に出るよ。クリアでフラスコ+5${stk?`・<b>${stk}日れんぞく！</b>`:''}</span>
+      <div class="tc-row">${subs.map(sj=>{ const t=tdStat(sj); return `<button class="tc-b dl ${dd[sj]?'s3':''}" data-mix="${sj}|daily">${dd[sj]?'✅ ':''}${sj} きょうの20問<small>正解ずみ ${t.ok}/${t.all}・ニガテ ${t.wrong}</small><i class="tcbar"><i style="width:${t.all?t.ok/t.all*100:0}%"></i></i></button>`; }).join("")}</div></div>`:''}
+    <span class="mini">${TEST.lab}の問題がまざって出るよ。答え方をえらぼう！</span><span class="mini tc-goal">${goal}</span>
+    ${subs.map(sj=>`<div class="tc-row"><span class="tc-s">${sj}</span>${MIX_MODES.map(([k,n,d])=>{ const st=tb[tbk(sj,k)]||0; return `<button class="tc-b ${st>=3?'s3':''}" data-mix="${sj}|${k}" title="${d}">${n}<small>${st?'★'.repeat(st)+'☆'.repeat(3-st):'☆☆☆'}</small></button>`; }).join("")}<button class="tc-b rv" data-mix="${sj}|review" ${wrongN(sj)?'':'disabled'}>ふくしゅう${wrongN(sj)?`（${wrongN(sj)}）`:''}</button><button class="tc-b inf" data-mix="${sj}|endless">♾ むげんチャレンジ<small>${TEST.lab}が終わりなく出る・5問正解でチケット</small></button></div>`).join("")}</div>`;
 }
 
 /* ============================================================
@@ -5526,7 +5544,14 @@ function testCardHTML(){
    ============================================================ */
 const KAISER = "attack_kaiser";
 SP[KAISER] = {arch:"dragon", type:"hikari", type2:"denki", color:"#ffd23f", accent:"#e8475a", skill:"power", legend:true, boost:1.5, size:1.3, parts:{horn:"crown", pat:"stars", wing:"crystal", acc:"gem", accColor:"#3d8bff"}, numMark:"★", forms:[{n:"アタックカイザー"}], dex:"アタックテスト対策の8つのモードを全部★3でクリアした人だけがなかまにできる、いままでで一番強いドラゴン。こうげきとHPが1.5倍。"};
-const testAll3 = () => ["理科","社会"].every(sj=>MIX_MODES.every(([m])=>((save.testBest||{})[sj+"|"+m]||0)>=3));
+const testAll3 = () => ["理科","社会"].every(sj=>MIX_MODES.every(([m])=>((save.testBest||{})[tbk(sj,m)]||0)>=3)) || ["理科","社会"].every(sj=>MIX_MODES.every(([m])=>((save.testBest||{})[sj+"|"+m]||0)>=3));
+const t2All3 = () => ["理科","社会"].every(sj=>MIX_MODES.every(([m])=>((save.testBest||{})[tbk(sj,m)]||0)>=3));
+/* v77: 第11〜15回の8モードを全部★3 → アタックエンペラー（アタックカイザーをもっていなければ、まずカイザー） */
+const EMPEROR="attack_emperor";
+SP[EMPEROR] = {arch:"dragon", type:"hikari", type2:"hono", color:"#ffffff", accent:"#ffd23f", skill:"power", legend:true, boost:1.6, size:1.35, parts:{horn:"crown", pat:"stars", wing:"crystal", acc:"gem", accColor:"#e8475a"}, numMark:"♛", forms:[{n:"アタックエンペラー"}], dex:"アタックテスト（第11〜15回）対策の8つのモードを全部★3でクリアした人だけがなかまにできる、アタックカイザーをこえる皇帝竜。こうげきとHPが1.6倍。"};
+function grantEmperor(){ if(save.owned[EMPEROR] || !save.owned[KAISER] || !t2All3()) return false;
+  const top=Math.max(...Object.values(save.owned).map(o=>o.lv||1)); save.owned[EMPEROR]={lv:Math.min(MAX_LV, Math.max(70, top+5)), exp:0, form:0, shinyWild:true}; save.seen[EMPEROR]=1; persist(); return true; }
+const emperorCard = () => `<div class="card get urcard"><div class="mon">${artMine(EMPEROR)}</div><div style="text-align:left"><b>アタックエンペラーがなかまになった！</b><span>第11〜15回の8つのモードを全部★3！ アタックカイザーをこえる皇帝竜（こうげき・HP 1.6倍）</span></div></div>`;
 const CARD_MAX_TK = 5, CARD_DAY = 3;
 function cardDay(){ const t=today(); if(!save.cardDay || save.cardDay.d!==t) save.cardDay={d:t, n:0}; return save.cardDay; }
 /* v57: テスト期間中（〜11/16）は、テスト範囲（理科・社会の第6〜10回）のルートかテスト対策のコーナーをクリアするたびにチケット1まい（上限なし・1日の回数制限なし）。
@@ -5563,7 +5588,7 @@ const kaiserCard = () => `<div class="card get urcard"><div class="mon">${artMin
    ============================================================ */
 const YB = [
   {key:"y16", name:"第16回 てこ", from:"2026-11-24", to:"2026-11-30", ids:["rika-16"], mon:"yb_shitenou"},
-  {key:"y11", name:"第11〜15回", from:"2026-11-24", to:"2026-12-14", ids:["rika-11","rika-12","rika-13","rika-14","rika-15","shakai-11","shakai-12","shakai-13","shakai-14","shakai-15"], mon:"yb_phoenix"},
+  {key:"y11", name:"第11〜15回", from:"2026-11-24", to:"2026-12-16", ids:["rika-11","rika-12","rika-13","rika-14","rika-15","shakai-11","shakai-12","shakai-13","shakai-14","shakai-15"], mon:"yb_phoenix"},
 ];
 const ybActive = () => YB.filter(y=>today()>=y.from && today()<=y.to);
 const ybFor = uid => ybActive().find(y=>y.ids.includes(uid));
@@ -5597,7 +5622,7 @@ function ybCardHTML(){
 /* カードのステータス */
 function cardStat(id){
   const o=save.owned[id]||{lv:1}, s=SP[id], lv=o.lv||1, p=shinyPow(id), sg=sigOf(id), M=sg?MOVES[sg]:MOVES[s.type+"3"]||MOVES.tackle;
-  const rare = id===KAISER||id==="yb_shitenou"?5 : YB_MON.includes(id)?4 : s.umega||s.ur||s.gacha===3?4 : s.gacha===2?3 : s.mega||s.legend||s.week?3 : (o.shinyWild||s.rare||s.daily||s.qd)?2 : 1;
+  const rare = id===KAISER||id===EMPEROR||id==="yb_shitenou"?5 : YB_MON.includes(id)?4 : s.umega||s.ur||s.gacha===3?4 : s.gacha===2?3 : s.mega||s.legend||s.week?3 : (o.shinyWild||s.rare||s.daily||s.qd)?2 : 1;
   return {id, lv, hp:Math.round((30+lv*3)*p), atk:Math.round((8+lv*0.9)*p), type:s.type, type2:s.type2, mv:M.n, mvPow:M.pow, rare};
 }
 const RARE_N = ["","★","★★","★★★","★★★★","★★★★★"];
@@ -5619,7 +5644,7 @@ function cardTabHTML(){
   const fc=LF.card, idsF=ids.filter(c=>!fc.t||c.type===fc.t||c.type2===fc.t).sort((a,b)=>fc.s==="lv"?b.lv-a.lv:fc.s==="hp"?b.hp-a.hp:fc.s==="atk"?b.atk-a.atk:b.rare-a.rare||b.lv-a.lv);
   return `<div class="card" style="padding:12px"><b>🃏 カードバトル</b><p class="mini">なかまのカード6まいでデッキを組んで、カードトレーナーとたたかおう。自分のばんは、まず問題に答える→正解でエネルギー＋1。エネルギー2で「わざ」が使える！</p>
     <p class="mini"><b>バトルチケット ${tk} / ${CARD_MAX_TK}まい</b>（ルートかテスト対策をクリアすると1まいもらえる）・きょう ${cd.n} / ${CARD_DAY}回・つぎのあいて ${rk}人目</p>
-    ${cardFree()?`<p class="mini" style="color:#e8475a"><b>🎉 ${+TEST.end.slice(5,7)}/${+TEST.end.slice(8)}まで限定：回数むせいげん！ テスト範囲（第6〜10回）のルートか、テスト対策のコーナーをクリアするたびにチケット1まい。ただし前回と同じ場所ではもらえないよ（別のルートをクリアしよう）</b></p>`:''}
+    ${cardFree()?`<p class="mini" style="color:#e8475a"><b>🎉 ${+TEST.end.slice(5,7)}/${+TEST.end.slice(8)}まで限定：回数むせいげん！ テスト範囲（${TEST.lab}）のルートか、テスト対策のコーナーをクリアするたびにチケット1まい。ただし前回と同じ場所ではもらえないよ（別のルートをクリアしよう）</b></p>`:''}
     <button class="btn go" id="cbgo" ${deck.length===6&&tk>0&&(cardFree()||cd.n<CARD_DAY)?'':'disabled'}>${deck.length<6?`デッキを6まいにしよう（いま${deck.length}まい）`:tk<=0?(cardFree()?'チケットがないよ（テスト範囲のルートかテスト対策をクリアしよう）':'チケットがないよ（ルートをクリアしよう）'):(!cardFree()&&cd.n>=CARD_DAY)?'きょうはもう3回あそんだよ。またあした！':'カードバトルをはじめる（チケット1まい）'}</button></div>
     ${gachaHTML()}
     <h3 class="shopcat">デッキ（${deck.length}/6）</h3><div class="deckrow">${deck.map(id=>cardHTML(cardStat(id),{small:true,attr:`data-deckrm="${id}"`})).join("")||'<p class="mini">下のカードをタップしてデッキに入れよう</p>'}</div>
@@ -5786,8 +5811,8 @@ function renderHaya(){
 function hyEnd(){
   hyStop(); const H=HY, win=H.me>H.riv, stars=win&&H.wrong===0?3:win?2:1;
   let rw=2+stars; save.balls+=rw; addExp(save.party[0], stars*6); misAdd("test");
-  const k=H.subj+"|haya", tb=save.testBest||(save.testBest={}); if(stars===3 && (tb[k]||0)<3){ save.balls+=5; rw+=5; } tb[k]=Math.max(tb[k]||0, stars); giveTicket("mix|"+H.subj+"|haya");
-  const gotK=grantKaiser(); persist();
+  const k=tbk(H.subj,"haya"), tb=save.testBest||(save.testBest={}); if(stars===3 && (tb[k]||0)<3){ save.balls+=5; rw+=5; } tb[k]=Math.max(tb[k]||0, stars); giveTicket("mix|"+H.subj+"|haya");
+  const gotK=grantKaiser(), gotE=grantEmperor(); persist();
   app.innerHTML=`<div class="result"><p class="line">${esc(H.subj)} 早押しクイズ</p><h2>${win?`${HY_RIVAL.n}に勝った！`:H.me===H.riv?'引き分け！':`${HY_RIVAL.n}に負けた…`}</h2>
     <div class="big">${starStr(stars)}</div><p class="line">きみ ${H.me}点 − ${H.riv}点 ライバル・まちがい ${H.wrong}回・早押しボーナス ${H.early}回</p><p class="line">フラスコ +${rw+H.early}</p>
     <p class="mini">★3は「ライバルに勝って、まちがい0」</p><div class="gets">${tkCard()}${gotK?kaiserCard():''}${rewardCards()}</div>
@@ -5891,6 +5916,7 @@ for(const [id,[n,e,p]] of Object.entries(UNIQ)){
 function migSig(s){ for(const [id,o] of Object.entries(s.owned||{})){ const u=MOVES["u_"+id]; if(!u||!o.mvUp) continue; for(const g of ["sig_legend","sig_mega","sig_umega","sig_week","sig_ur"]) if(o.mvUp[g]&&!o.mvUp["u_"+id]){ o.mvUp["u_"+id]=o.mvUp[g]; delete o.mvUp[g]; } } }
 migSig(save);
 MOVES["u_"+KAISER] = {n:"パーフェクトアタック", sig:true, pow:3.8, combo:2, st:"ddn", stp:1};
+MOVES["u_attack_emperor"] = {n:"エンペラーインパクト", sig:true, pow:4.0, combo:2, st:"ddn", stp:1};
 MOVES.u_yb_tenbin = {n:"モーメントクラッシュ", sig:true, pow:3.2, combo:2, st:"ddn", stp:1};
 MOVES.u_yb_shitenou = {n:"パーフェクトモーメント", sig:true, pow:3.5, combo:2, st:"ddn", stp:1};
 MOVES.u_yb_phoenix = {n:"ゴカイフレア", sig:true, pow:3.2, combo:2, st:"ddn", stp:1};
@@ -6698,7 +6724,7 @@ function judge(picked){
     if(first && B.combo%3===0){ save.balls++; B.ballsGot++; bonus=`<p><b>${B.combo}コンボ！ フラスコを1つひろった！</b></p>`; }
     if(first && B.mix && B.mix.mode==="endless"){ B.endOk++; if(B.endOk%5===0){ save.cardTk = testOn() ? (save.cardTk||0)+1 : Math.min(CARD_MAX_TK, (save.cardTk||0)+1); bonus+=`<p><b>🎫 ${B.endOk}問正解！ バトルチケット+1まい（いま${save.cardTk}まい）</b></p>`; } else bonus+=`<p class="mini">つぎのチケットまで あと${5-B.endOk%5}問（1回目で正解）</p>`; }
     if(first && B.mix && item.early){ save.balls++; B.ballsGot++; bonus+=`<p><b>早押しボーナス！ フラスコを1つひろった！</b></p>`; }
-    if(B.sid==="review") delete save.wrong[item.key];
+    if(B.sid==="review" || (first && B.mix && (B.mix.mode==="daily"||B.mix.mode==="review"))) delete save.wrong[item.key];
     if(!B.qd) (save.okOnce=save.okOnce||{})[item.key]=1;
     if(!B.qd && q.f && !item.missed && fracMark(q.f)) B.fracUp=(B.fracUp||0)+1;
     B.queue.shift(); persist();
@@ -6876,20 +6902,21 @@ function finishMix(win){
   const mx=B.mix; stat().maxCombo=Math.max(stat().maxCombo||0,B.maxCombo); misMax("combo",B.maxCombo);
   let stars=0, rw=0;
   if(win){ stars=B.mistakes===0?3:B.mistakes<=2?2:1; rw=2+stars; save.balls+=rw; addExp(B.lead, stars*6); misAdd("test");
-    const k=mx.subj+"|"+mx.mode, tb=save.testBest||(save.testBest={}); if(stars===3 && (tb[k]||0)<3 && mx.mode!=="review"){ save.balls+=5; rw+=5; } tb[k]=Math.max(tb[k]||0, stars); giveTicket("mix|"+mx.subj+"|"+mx.mode); }
-  const gotK = win && grantKaiser();
+    const k=tbk(mx.subj,mx.mode), tb=save.testBest||(save.testBest={}); if(stars===3 && (tb[k]||0)<3 && mx.mode!=="review" && mx.mode!=="daily"){ save.balls+=5; rw+=5; } tb[k]=Math.max(tb[k]||0, stars); giveTicket("mix|"+mx.subj+"|"+mx.mode);
+    if(mx.mode==="daily"){ const dd=tdDay(); if(!dd[mx.subj]){ dd[mx.subj]=1; save.balls+=5; rw+=5; } } }
+  const gotK = win && grantKaiser(), gotE = win && grantEmperor();
   persist(); window.scrollTo(0,0);
-  const gets=[tkCard(), gotK?kaiserCard():'', rewardCards(), ...B.evoReady.map(id=>`<div class="card get evo"><div class="mon">${artMine(id)}</div><div><b>${esc(nameOf(id))} Lv.${save.owned[id].lv}</b><span>しんかできるようになった！</span></div></div>`), ...B.caught.map(c=>`<div class="card get"><div class="mon">${art(c.id,c.lv,{shiny:c.shiny})}</div><div><b>${esc(nameOf(c.id,c.lv))}</b><span>なかまになった！</span></div></div>`)].join("");
+  const gets=[tkCard(), gotK?kaiserCard():'', gotE?emperorCard():'', rewardCards(), ...B.evoReady.map(id=>`<div class="card get evo"><div class="mon">${artMine(id)}</div><div><b>${esc(nameOf(id))} Lv.${save.owned[id].lv}</b><span>しんかできるようになった！</span></div></div>`), ...B.caught.map(c=>`<div class="card get"><div class="mon">${art(c.id,c.lv,{shiny:c.shiny})}</div><div><b>${esc(nameOf(c.id,c.lv))}</b><span>なかまになった！</span></div></div>`)].join("");
   const ups=Object.entries(B.lvups).map(([id,lv])=>`${esc(nameOf(id))} Lv.${lv}`).join("・");
   app.innerHTML=`<div class="result"><p class="line">${esc(B.name)}</p><h2>${win?'テスト対策クリア！':'目の前がまっくらになった…'}</h2>
     ${win?`<div class="big">${starStr(stars)}</div><p class="line">まちがい ${B.mistakes}回・さいだい ${B.maxCombo}コンボ</p><p class="line">フラスコ +${rw+B.ballsGot}</p>`:''}${ups?`<p class="line">レベルアップ：${ups}</p>`:''}${newMovesHTML()}
-    <div class="gets">${gets}</div><button class="btn go" id="again">もう一度</button><button class="btn alt" id="map">ホームにもどる</button></div>`;
+    <div class="gets">${gets}</div>${mx.mode==="daily"?`<p class="line">${esc(mx.subj)}のテスト範囲：1回で正解ずみ ${tdStat(mx.subj).ok} / ${tdStat(mx.subj).all}問・ニガテ ${tdStat(mx.subj).wrong}問</p>`:''}<button class="btn go" id="again">もう一度</button><button class="btn alt" id="map">ホームにもどる</button></div>`;
   document.getElementById("again").onclick=()=>{ B=null; startMix(mx.subj, mx.mode); if(!B) home(); };
   document.getElementById("map").onclick=()=>{ B=null; tab="adv"; home(); };
 }
 
 /* ---------- 新しい版のおしらせ（GitHub Pages 版のみ。version.json と比べる） ---------- */
-const APP_VER="20261128014118";
+const APP_VER="20261128232311";
 function checkUpdate(){
   if(APP_VER.startsWith("__") || !/^https?:/.test(location.protocol)) return;
   fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
