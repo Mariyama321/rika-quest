@@ -4401,7 +4401,7 @@ function wildLv(base, boss){ return enemyLv(base, boss).lv; }
 /* 強い相手ほど EXP が多い */
 const xp = n => Math.round(n*(1+((B&&B.wild)?B.wild.lv:1)/15));
 
-const APP_NO = "v78";
+const APP_NO = "v79";
 let save = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===2){ for(const [id,o] of Object.entries(s.owned)) if(o.form==null && SP[id]) o.form = formIdx(id,o.lv); if(!s.wrongEver) s.wrongEver=Object.fromEntries(Object.keys(s.wrong||{}).map(k=>[k,1])); cleanGone(s); return s; } }catch(e){}
@@ -5066,7 +5066,7 @@ function showMap(){
   h += '<!--BKTOP-->';
   const rg = grantRares(), mg = grantMegas(), ug = grantUR(), umg = grantUMegas(); if(rg.length||mg.length||ug.length||umg.length) h += `<div class="gets">${umg.map(umegaCard).join("")}${ug.map(urCard).join("")}${mg.map(megaCard).join("")}${rg.map(rareCard).join("")}</div>`;
   { const rc=rewardCards(); if(rc) h += `<div class="gets">${rc}</div>`; }
-  h += (testOn()? testCardHTML() + ybCardHTML() : ybCardHTML() + testCardHTML()) + weekNote() + dayNote();
+  h += (testOn()? testCardHTML() + kokugoCardHTML() + ybCardHTML() : ybCardHTML() + kokugoCardHTML() + testCardHTML()) + weekNote() + dayNote();
   const evoId = [...DEX_ORDER,...RARE_ORDER,...QD_ORDER,...MEGA_ORDER,...UR_ORDER,...dayIds()].find(id=>canEvo(id));
   if(evoId) h += `<button class="card prof gift" id="evoNote"><div class="mon" style="width:52px;height:52px;flex:none">${artMine(evoId)}</div><div style="text-align:left"><p>しんかできるなかまがいるよ！</p><p style="font-weight:500">${esc(nameOf(evoId))}をしんかさせよう。タップで「なかま」へ。</p></div></button>`;
   const giftReady = !save.owned.toratch && save.cleared["rika-11|s1"];
@@ -5843,12 +5843,18 @@ const TEST = {key:"t2", end:"2026-12-16", name:"アタックテスト（第11〜
 const tbk = (sj,m) => TEST.key+"|"+sj+"|"+m;
 const testOn = () => today() <= TEST.end;
 const MIX_MODES = [["tile","一問一答","文字をえらんで答えを作る"],["haya","早押し","ライバルとピンポン早押し対決！"],["time","タイムアタック","時間内に答えよう"],["ox","○×クイズ","正しいか、まちがいか"]];
-const mixUnits = (subj, nos) => UNITS.filter(u=>u.subject===subj && nos.includes(u.no) && unitOpen(u));
-function mixPlain(subj, nos){ const all=[]; for(const u of mixUnits(subj,nos)) u.stages.forEach(st=>st.qs.forEach((q,i)=>{ if(!q.type && Array.isArray(q.c) && typeof q.a==="number" && !q.band && !q.graph && !q.pic && !q.shape) all.push({q,key:qKey(u.id,st.id,i)}); })); return all; }
+/* v79: 国語（学校のテスト）対策。ユーザーの要望「文法も漢字も87ページ以降のものに絞って」→ 教材 p.87〜112（第21回 同音異義語〜タームテスト(4)）にあたるルートだけを出す。ぼうけんは全部のこす */
+const KRANGE = {"kokugo-6":["s4"], "kokugo-8":null, "kokugo-9":null};
+const KLAB = "p.87〜（第21回〜タームテスト(4)）";
+const mixUnits = (subj, nos) => subj==="国語" ? UNITS.filter(u=>u.id in KRANGE && unitOpen(u)) : UNITS.filter(u=>u.subject===subj && nos.includes(u.no) && unitOpen(u));
+const stOf = u => u.subject==="国語" && KRANGE[u.id] ? u.stages.filter(st=>KRANGE[u.id].includes(st.id)) : u.stages;
+const labOf = subj => subj==="国語" ? "p.87〜" : TEST.lab;
+function mixPlain(subj, nos){ const all=[]; for(const u of mixUnits(subj,nos)) stOf(u).forEach(st=>st.qs.forEach((q,i)=>{ if(!q.type && Array.isArray(q.c) && typeof q.a==="number" && !q.band && !q.graph && !q.pic && !q.shape) all.push({q,key:qKey(u.id,st.id,i)}); })); return all; }
 const TILE_OK = /^[ぁ-ゖァ-ヺー一-龯々〆0-9０-９]{2,8}$/;
 function mixMake(subj, mode, nos){
-  const base=shuffle(mixPlain(subj, nos||TEST.mixNos)), out=[], endless=mode==="endless";
-  for(const it of base){ const q=it.q, ans=q.c[q.a];
+  const ktile = subj==="国語" && (mode==="tile"||mode==="endless") ? tdAll(subj).filter(x=>x.q.type==="tile") : [];
+  const base=shuffle([...mixPlain(subj, nos||TEST.mixNos), ...ktile]), out=[], endless=mode==="endless";
+  for(const it of base){ const q=it.q; if(q.type==="tile"){ out.push({q, key:it.key, num:false}); if(out.length>=(endless?8:12)) break; continue; } const ans=q.c[q.a];
     if(endless){ const r=Math.random(); mode = r<.4 && TILE_OK.test(ans) ? "tile" : r<.65 ? "ox" : "plain"; }
     if(mode==="tile"){ if(!TILE_OK.test(ans) || /どれ|は？$/.test("")) continue;
       const chars=[...ans], pool=shuffle([...new Set(q.c.filter((_,j)=>j!==q.a).join("").split("").filter(ch=>TILE_OK.test(ch+ch)&&!chars.includes(ch)))]).slice(0, Math.max(3, 10-chars.length));
@@ -5860,7 +5866,7 @@ function mixMake(subj, mode, nos){
   return out;
 }
 /* きょうの反復：テスト範囲の全部の問題（図・表・線つなぎもふくむ）から20問。まちがえた問題 → まだ1回で正解していない問題 → それ以外 の順にえらぶ */
-function tdAll(subj){ const a=[]; for(const u of mixUnits(subj,TEST.testNos)) u.stages.forEach(st=>st.qs.forEach((q,i)=>a.push({q,key:qKey(u.id,st.id,i)}))); return a; }
+function tdAll(subj){ const a=[]; for(const u of mixUnits(subj,TEST.testNos)) stOf(u).forEach(st=>st.qs.forEach((q,i)=>a.push({q,key:qKey(u.id,st.id,i)}))); return a; }
 function tdQueue(subj){ const a=tdAll(subj), ok=save.okOnce||{};
   const w=shuffle(a.filter(x=>save.wrong[x.key])), n=shuffle(a.filter(x=>!save.wrong[x.key]&&!ok[x.key])), r=shuffle(a.filter(x=>!save.wrong[x.key]&&ok[x.key]));
   return [...w.slice(0,10), ...n, ...r].slice(0,20).map(x=>({q:x.q, key:x.key})); }
@@ -5871,11 +5877,11 @@ function startMix(subj, mode){
   if(mode==="haya") return startHaya(subj);
   let queue, name;
   if(mode==="review"){ const ids=new Set(mixUnits(subj,TEST.testNos).map(u=>u.id)), all=[];
-    for(const u of mixUnits(subj,TEST.testNos)) u.stages.forEach(st=>st.qs.forEach((q,i)=>{ const k=qKey(u.id,st.id,i); if(save.wrong[k]) all.push({q,key:k}); }));
-    queue=shuffle(all).slice(0,15); name=`${subj} ${TEST.lab} ふくしゅう`; if(!ids.size||!queue.length) return; }
-  else if(mode==="endless"){ queue=mixMake(subj, "endless", TEST.testNos); name=`${subj} むげんチャレンジ（${TEST.lab}）`; }
-  else if(mode==="daily"){ queue=tdQueue(subj); name=`${subj} きょうの反復（${TEST.lab}）`; }
-  else { queue=mixMake(subj, mode); name=`${subj}ごちゃまぜ（${MIX_MODES.find(m=>m[0]===mode)[1]}）`; }
+    for(const u of mixUnits(subj,TEST.testNos)) stOf(u).forEach(st=>st.qs.forEach((q,i)=>{ const k=qKey(u.id,st.id,i); if(save.wrong[k]) all.push({q,key:k}); }));
+    queue=shuffle(all).slice(0,15); name=`${subj} ${labOf(subj)} ふくしゅう`; if(!ids.size||!queue.length) return; }
+  else if(mode==="endless"){ queue=mixMake(subj, "endless", TEST.testNos); name=`${subj} むげんチャレンジ（${labOf(subj)}）`; }
+  else if(mode==="daily"){ queue=tdQueue(subj); name=`${subj} きょうの反復（${labOf(subj)}）`; }
+  else { queue=mixMake(subj, mode); name=`${subj}${subj==="国語"?" p.87〜":""}ごちゃまぜ（${MIX_MODES.find(m=>m[0]===mode)[1]}）`; }
   if(!queue.length) return;
   showTabs(false);
   const us=mixUnits(subj, mode==="review"||mode==="endless"||mode==="daily"?TEST.testNos:TEST.mixNos), pool=us.flatMap(u=>Object.keys(u.monsters).filter(k=>k!==u.legend));
@@ -5902,6 +5908,13 @@ function mixTimers(item, q){
     if(b){ b.firstElementChild.style.width=Math.max(0,left/T*100)+"%"; b.lastElementChild.textContent=Math.max(0,Math.ceil(left/1000))+"びょう"; }
     if(left<=0){ mixStop(); item.timeout=true; judge([-1]); } };
   upd(); B.tick=setInterval(upd, 200);
+}
+function kokugoCardHTML(){
+  const us=mixUnits("国語"); if(!us.length) return "";
+  const t=tdStat("国語"), dd=tdDay(), tb=save.testBest||{}, wr=tdAll("国語").filter(x=>save.wrong[x.key]).length;
+  return `<div class="card testcard" style="border-color:#8a7bf0;background:#f6f3ff"><b class="tc-h">📗 国語テスト対策　${KLAB}</b><span class="mini">同音異義語・同訓異字・漢字の書き取り・類義語・対義語・タームテスト(4)から出るよ。</span>
+    <div class="tc-row"><button class="tc-b dl ${dd["国語"]?'s3':''}" data-mix="国語|daily">${dd["国語"]?'✅ ':''}国語 きょうの20問<small>正解ずみ ${t.ok}/${t.all}・ニガテ ${t.wrong}</small><i class="tcbar"><i style="width:${t.all?t.ok/t.all*100:0}%"></i></i></button></div>
+    <div class="tc-row">${MIX_MODES.map(([k,n,d])=>{ const st=tb[tbk("国語",k)]||0; return `<button class="tc-b ${st>=3?'s3':''}" data-mix="国語|${k}" title="${d}">${n}<small>${st?'★'.repeat(st)+'☆'.repeat(3-st):'☆☆☆'}</small></button>`; }).join("")}<button class="tc-b rv" data-mix="国語|review" ${wr?'':'disabled'}>ふくしゅう${wr?`（${wr}）`:''}</button><button class="tc-b inf" data-mix="国語|endless">♾ むげんチャレンジ<small>p.87〜が終わりなく出る</small></button></div></div>`;
 }
 function testCardHTML(){
   const on=testOn(), subs=["理科","社会"].filter(sj=>mixUnits(sj,TEST.mixNos).length);
@@ -7297,7 +7310,7 @@ function finishMix(win){
 }
 
 /* ---------- 新しい版のおしらせ（GitHub Pages 版のみ。version.json と比べる） ---------- */
-const APP_VER="20261202050715";
+const APP_VER="20261202081053";
 function checkUpdate(){
   if(APP_VER.startsWith("__") || !/^https?:/.test(location.protocol)) return;
   fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
