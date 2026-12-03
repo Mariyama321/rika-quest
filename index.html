@@ -573,6 +573,8 @@ body.dexonly .dexgrid .mcard.unseen, body.dexonly .dexgrid .mcard.seenonly{displ
 .grid4{grid-template-columns:repeat(4,1fr)!important;gap:6px!important}.grid4 .mcard{padding:6px 4px!important}.grid4 .mcard .mon{width:52px!important;height:52px!important;margin:0 auto}.grid4 .mcard b{font-size:11px;line-height:1.2;word-break:break-all}.grid4 .mcard.sel{outline:3px solid #e8475a}
 .detail-h{display:block;margin-bottom:4px;color:#5a6b85}
 .tc-daily{background:#fff6d8;border:2px solid #ffd23f;border-radius:14px;padding:8px;margin:6px 0 8px}.tc-b.dl{flex:1;min-width:46%}.tcbar{display:block;height:6px;border-radius:4px;background:#dfe6ee;margin-top:4px;overflow:hidden}.tcbar i{display:block;height:100%;background:#24a865}
+.ksrc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.ksrc button{border:3px solid var(--ink);border-radius:12px;background:var(--panel);font-weight:800;font-size:16px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;line-height:1.25;box-shadow:0 3px 0 var(--ink)}.ksrc button small{font-size:11px;color:var(--muted)}.ksrc button.on{background:#8a7bf0;color:#fff}.ksrc button.on small{color:#eee}
+.ksrc-h{flex:none;font-weight:800;font-size:12px;align-self:center;white-space:nowrap}
 .qsubtabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 6px}
 .qsubtab{display:flex;align-items:center;gap:8px;padding:10px;border-radius:16px;border:3px solid var(--qc);background:#fff;color:var(--ink,#24324a);text-align:left;font:inherit;cursor:pointer;box-shadow:0 4px 0 rgba(36,50,74,.18)}
 .qsubtab .qs-ic{font-size:28px;line-height:1}
@@ -3873,7 +3875,7 @@ const UNITS = [
   ]
 },
 {
-  id:"kokugo-6", no:6, label:"国語6", title:"漢字の書き取り", subject:"国語", added:"2026-12-01",
+  id:"kokugo-6", no:6, label:"国語6", src:"学校", title:"漢字の書き取り", subject:"国語", added:"2026-12-01",
   region:"かきとりの城下町",
   legend:"kakitoryu",
   monsters:{
@@ -3957,7 +3959,7 @@ const UNITS = [
   ]
 },
 {
-  id:"kokugo-7", no:7, label:"国語7", title:"ことばの意味", subject:"国語", added:"2026-12-01",
+  id:"kokugo-7", no:7, label:"国語7", src:"学校", title:"ことばの意味", subject:"国語", added:"2026-12-01",
   region:"ことばの意味の谷",
   legend:"imiryu",
   monsters:{
@@ -4068,7 +4070,7 @@ const UNITS = [
   ]
 },
 {
-  id:"kokugo-8", no:8, label:"国語8", title:"漢字の書き取り2", subject:"国語", added:"2026-12-01",
+  id:"kokugo-8", no:8, label:"国語8", src:"学校", title:"漢字の書き取り2", subject:"国語", added:"2026-12-01",
   region:"かきとりの港町",
   legend:"kakitoryu2",
   monsters:{
@@ -4164,7 +4166,7 @@ const UNITS = [
   ]
 },
 {
-  id:"kokugo-9", no:9, label:"国語9", title:"類義語・対義語2", subject:"国語", added:"2026-12-01",
+  id:"kokugo-9", no:9, label:"国語9", src:"学校", title:"類義語・対義語2", subject:"国語", added:"2026-12-01",
   region:"にたものはんたい島",
   legend:"ruitaidra",
   monsters:{
@@ -4401,7 +4403,7 @@ function wildLv(base, boss){ return enemyLv(base, boss).lv; }
 /* 強い相手ほど EXP が多い */
 const xp = n => Math.round(n*(1+((B&&B.wild)?B.wild.lv:1)/15));
 
-const APP_NO = "v79";
+const APP_NO = "v80";
 let save = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===2){ for(const [id,o] of Object.entries(s.owned)) if(o.form==null && SP[id]) o.form = formIdx(id,o.lv); if(!s.wrongEver) s.wrongEver=Object.fromEntries(Object.keys(s.wrong||{}).map(k=>[k,1])); cleanGone(s); return s; } }catch(e){}
@@ -5073,10 +5075,14 @@ function showMap(){
   if(giftReady) h += `<button class="card prof gift" id="gift"><div class="face">${profFace}</div><div style="text-align:left"><p>ソラノはかせからプレゼント！</p><p style="font-weight:500">ルート1クリアおめでとう。タップしてうけとろう。</p></div></button>`;
   else if(!save.owned.toratch) h += `<div class="card prof" style="opacity:.75"><div class="face">${profFace}</div><div><p>ソラノはかせ</p><p style="font-weight:500">ルート1をクリアしたら、プレゼントがあるよ。</p></div></div>`;
   const subjects=[...new Set(UNITS.map(u=>u.subject))];
+  /* v80: 「国語の問題を学校の物とそれ以外に分けたい」→ 国語の中に「🏫 学校／📘 塾」のタブ。国語6〜9＝学校、国語1〜5＝塾 */
   if(!subjects.includes(save.subj)) save.subj = (UNITS.find(u=>u.id===save.region)||UNITS[0]).subject;
-  const units = UNITS.filter(u=>u.subject===save.subj && unitOpen(u)).sort((a,b)=>a.no-b.no);
+  let units = UNITS.filter(u=>u.subject===save.subj && unitOpen(u)).sort((a,b)=>a.no-b.no);
+  if(save.subj==="国語"){ const cur=UNITS.find(u=>u.id===save.region); if(!KSRC.includes(save.ksrc)) save.ksrc = cur&&cur.subject==="国語" ? kSrc(cur) : "学校";
+    units = units.filter(u=>kSrc(u)===save.ksrc); }
   if(!units.some(u=>u.id===save.region)) save.region = units[units.length-1].id;
   h += `<div class="subj">${subjects.map(sj=>`<button class="${sj===save.subj?'on':''}" data-sj="${sj}">${sj}</button>`).join("")}</div>`;
+  if(save.subj==="国語") h += `<div class="ksrc">${KSRC.map(k=>`<button class="${k===save.ksrc?'on':''}" data-ksrc="${k}">${KSRC_IC[k]} ${k}<small>${UNITS.filter(u=>u.subject==="国語"&&unitOpen(u)&&kSrc(u)===k).length}単元</small></button>`).join("")}</div>`;
   h += `<div class="regions" id="regions">${units.map(u=>{
     const own = Object.keys(u.monsters).filter(k=>save.owned[k]).length;
     return `<button class="card region ${u.id===save.region?'on':''}" data-r="${u.id}"><span class="rno">${u.label||`第${u.no}回`}${isNewUnit(u)?' <i class="newtag">NEW</i>':''}</span><b>${esc(u.region)}</b><span class="rsub">${esc(u.title)}・なかま ${own}/${Object.keys(u.monsters).length}</span></button>`;}).join("")}</div>`;
@@ -5105,6 +5111,7 @@ function showMap(){
   app.querySelectorAll(".route:not([disabled])").forEach(b=>b.onclick=()=>startBattle(b.dataset.u,b.dataset.s));
   if(giftReady) document.getElementById("gift").onclick=showGift;
   if(evoId) document.getElementById("evoNote").onclick=()=>{ tab="party"; partySel=evoId; home(); };
+  app.querySelectorAll("[data-ksrc]").forEach(b=>b.onclick=()=>{ if(save.ksrc===b.dataset.ksrc) return; save.ksrc=b.dataset.ksrc; const us=UNITS.filter(u=>u.subject==="国語"&&unitOpen(u)&&kSrc(u)===save.ksrc).sort((a,b)=>a.no-b.no); if(us.length) save.region=us[us.length-1].id; persist(); showMap(); });
   app.querySelectorAll(".subj button").forEach(b=>b.onclick=()=>{ if(save.subj===b.dataset.sj) return; save.subj=b.dataset.sj; const us=UNITS.filter(u=>u.subject===save.subj).sort((a,b)=>a.no-b.no); save.region=us[us.length-1].id; persist(); showMap(); });
   app.querySelectorAll(".region").forEach(b=>b.onclick=()=>{ save.region=b.dataset.r; persist(); showMap(); });
   const on=app.querySelector(".region.on"); if(on) on.scrollIntoView({block:"nearest",inline:"center"});
@@ -5274,7 +5281,9 @@ function showDex(){
   GRPS_LAST = GRPS.map(g=>[g[0], subjOf(g[0])]);
   if(!dexSubj || !SUBJS.includes(dexSubj)) dexSubj = subjOf(dexGrp);
   h += `<div class="dexsubj">${SUBJS.map(sb=>{ const ids=GRPS.filter(g=>subjOf(g[0])===sb).flatMap(g=>g[2]); return `<button class="${dexSubj===sb?'on':''}" data-subj="${sb}">${esc(sb)}<small>${cnt(ids)}</small></button>`; }).join("")}</div>`;
-  h += `<div class="dexgrps">${GRPS.filter(g=>subjOf(g[0])===dexSubj).map(([k,n,ids])=>`<button class="${dexGrp===k?'on':''}" data-grp="${k}">${esc(n)}<small>${cnt(ids)}</small></button>`).join("")}</div>`;
+  { const gb=([k,n,ids])=>`<button class="${dexGrp===k?'on':''}" data-grp="${k}">${esc(n)}<small>${cnt(ids)}</small></button>`, gs=GRPS.filter(g=>subjOf(g[0])===dexSubj);
+    if(dexSubj==="国語") h += KSRC.map(k=>{ const g2=gs.filter(g=>kSrc(UNITS.find(u=>u.id===g[0]))===k); return g2.length?`<div class="dexgrps"><span class="ksrc-h">${KSRC_IC[k]} ${k}</span>${g2.map(gb).join("")}</div>`:''; }).join("");
+    else h += `<div class="dexgrps">${gs.map(gb).join("")}</div>`; }
   const G = GRPS.find(g=>g[0]===dexGrp), U = UNITS.find(u=>u.id===dexGrp);
   if(U) h += `<p class="dexcount">${esc(unitLabel(U))}「${esc(U.title)}」のモンスター</p>`;
   h += `<div class="grid3 dexgrid">${G[2].map(id=>{ const i=DEX_ORDER.indexOf(id);
@@ -5844,6 +5853,8 @@ const tbk = (sj,m) => TEST.key+"|"+sj+"|"+m;
 const testOn = () => today() <= TEST.end;
 const MIX_MODES = [["tile","一問一答","文字をえらんで答えを作る"],["haya","早押し","ライバルとピンポン早押し対決！"],["time","タイムアタック","時間内に答えよう"],["ox","○×クイズ","正しいか、まちがいか"]];
 /* v79: 国語（学校のテスト）対策。ユーザーの要望「文法も漢字も87ページ以降のものに絞って」→ 教材 p.87〜112（第21回 同音異義語〜タームテスト(4)）にあたるルートだけを出す。ぼうけんは全部のこす */
+const KSRC = ["学校","塾"], KSRC_IC = {"学校":"🏫","塾":"📘"};
+const kSrc = u => u.src || "塾";
 const KRANGE = {"kokugo-6":["s4"], "kokugo-8":null, "kokugo-9":null};
 const KLAB = "p.87〜（第21回〜タームテスト(4)）";
 const mixUnits = (subj, nos) => subj==="国語" ? UNITS.filter(u=>u.id in KRANGE && unitOpen(u)) : UNITS.filter(u=>u.subject===subj && nos.includes(u.no) && unitOpen(u));
@@ -5912,7 +5923,7 @@ function mixTimers(item, q){
 function kokugoCardHTML(){
   const us=mixUnits("国語"); if(!us.length) return "";
   const t=tdStat("国語"), dd=tdDay(), tb=save.testBest||{}, wr=tdAll("国語").filter(x=>save.wrong[x.key]).length;
-  return `<div class="card testcard" style="border-color:#8a7bf0;background:#f6f3ff"><b class="tc-h">📗 国語テスト対策　${KLAB}</b><span class="mini">同音異義語・同訓異字・漢字の書き取り・類義語・対義語・タームテスト(4)から出るよ。</span>
+  return `<div class="card testcard" style="border-color:#8a7bf0;background:#f6f3ff"><b class="tc-h">📗 国語（🏫学校）テスト対策　${KLAB}</b><span class="mini">同音異義語・同訓異字・漢字の書き取り・類義語・対義語・タームテスト(4)から出るよ。</span>
     <div class="tc-row"><button class="tc-b dl ${dd["国語"]?'s3':''}" data-mix="国語|daily">${dd["国語"]?'✅ ':''}国語 きょうの20問<small>正解ずみ ${t.ok}/${t.all}・ニガテ ${t.wrong}</small><i class="tcbar"><i style="width:${t.all?t.ok/t.all*100:0}%"></i></i></button></div>
     <div class="tc-row">${MIX_MODES.map(([k,n,d])=>{ const st=tb[tbk("国語",k)]||0; return `<button class="tc-b ${st>=3?'s3':''}" data-mix="国語|${k}" title="${d}">${n}<small>${st?'★'.repeat(st)+'☆'.repeat(3-st):'☆☆☆'}</small></button>`; }).join("")}<button class="tc-b rv" data-mix="国語|review" ${wr?'':'disabled'}>ふくしゅう${wr?`（${wr}）`:''}</button><button class="tc-b inf" data-mix="国語|endless">♾ むげんチャレンジ<small>p.87〜が終わりなく出る</small></button></div></div>`;
 }
@@ -7310,7 +7321,7 @@ function finishMix(win){
 }
 
 /* ---------- 新しい版のおしらせ（GitHub Pages 版のみ。version.json と比べる） ---------- */
-const APP_VER="20261202081053";
+const APP_VER="20261203224607";
 function checkUpdate(){
   if(APP_VER.startsWith("__") || !/^https?:/.test(location.protocol)) return;
   fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
