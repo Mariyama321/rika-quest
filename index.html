@@ -575,6 +575,9 @@ body.dexonly .dexgrid .mcard.unseen, body.dexonly .dexgrid .mcard.seenonly{displ
 .tc-daily{background:#fff6d8;border:2px solid #ffd23f;border-radius:14px;padding:8px;margin:6px 0 8px}.tc-b.dl{flex:1;min-width:46%}.tcbar{display:block;height:6px;border-radius:4px;background:#dfe6ee;margin-top:4px;overflow:hidden}.tcbar i{display:block;height:100%;background:#24a865}
 .ksrc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.ksrc button{border:3px solid var(--ink);border-radius:12px;background:var(--panel);font-weight:800;font-size:16px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;line-height:1.25;box-shadow:0 3px 0 var(--ink)}.ksrc button small{font-size:11px;color:var(--muted)}.ksrc button.on{background:#8a7bf0;color:#fff}.ksrc button.on small{color:#eee}
 .ksrc-h{flex:none;font-weight:800;font-size:12px;align-self:center;white-space:nowrap}
+.logt{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px;font-variant-numeric:tabular-nums}.logt th,.logt td{border:1.5px solid #c9d6e6;padding:3px 4px;text-align:center}.logt th{background:var(--soft)}.logt tr[data-ld]{cursor:pointer}.logt tr.on td{background:#fff4d6}
+.logbtns{display:flex;gap:6px;margin-top:8px}.logbtns .btn{font-size:13px;padding:7px 4px}
+.loglist{display:flex;flex-direction:column;gap:6px}.logrow{display:flex;gap:8px;border:2px solid #c9d6e6;border-radius:10px;padding:6px 8px;background:#fff}.logrow.ng{border-color:#f3a3ae;background:#fff5f6}.logrow .lk{font-weight:800;font-size:18px;flex:none;width:20px;text-align:center}.logrow.ok .lk{color:var(--good)}.logrow.ng .lk{color:var(--bad)}.logrow p{margin:2px 0;font-size:13px;line-height:1.4}.logrow small{font-size:11px;color:var(--muted)}
 .qsubtabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 6px}
 .qsubtab{display:flex;align-items:center;gap:8px;padding:10px;border-radius:16px;border:3px solid var(--qc);background:#fff;color:var(--ink,#24324a);text-align:left;font:inherit;cursor:pointer;box-shadow:0 4px 0 rgba(36,50,74,.18)}
 .qsubtab .qs-ic{font-size:28px;line-height:1}
@@ -11090,7 +11093,7 @@ function wildLv(base, boss){ return enemyLv(base, boss).lv; }
 /* 強い相手ほど EXP が多い */
 const xp = n => Math.round(n*(1+((B&&B.wild)?B.wild.lv:1)/15));
 
-const APP_NO = "v81";
+const APP_NO = "v82";
 let save = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===2){ for(const [id,o] of Object.entries(s.owned)) if(o.form==null && SP[id]) o.form = formIdx(id,o.lv); if(!s.wrongEver) s.wrongEver=Object.fromEntries(Object.keys(s.wrong||{}).map(k=>[k,1])); cleanGone(s); return s; } }catch(e){}
@@ -12775,7 +12778,7 @@ function renderCard(){
       <div class="deckrow">${C.me.map((c,i)=>i===C.mi||c.cur<=0?'':cardHTML(c,{small:true,hp:c.cur,attr:`data-csw="${i}"`})).join("")}</div><p class="mini">ベンチのカードをタップすると、こうたい（ばんが終わる）</p>`
    : `<button class="btn go" id="cbend">${C.phase==="win"?'しょうり！ つぎへ':'もどる'}</button>`}</div>`;
   document.getElementById("cbq").onclick=()=>{ CB=null; tab="plaza"; plazaTab="card"; home(); };
-  app.querySelectorAll("[data-cq]").forEach(b=>b.onclick=()=>{ const ok=+b.dataset.cq===q.a, it=C.qs[C.qn%C.qs.length]; C.qn++;
+  app.querySelectorAll("[data-cq]").forEach(b=>b.onclick=()=>{ const ok=+b.dataset.cq===q.a, it=C.qs[C.qn%C.qs.length]; logAns(it.key, q, ok, q.c[q.a], "カードバトル"); C.qn++;
     if(ok){ C.en=Math.min(3,C.en+1); save.cardOk=(save.cardOk||0)+1; let gl=''; if(save.cardOk%10===0){ save.gacha=(save.gacha||0)+1; gl=' <b>🎰 10問正解！ ガチャ券を1まいゲット！</b>'; } persist(); C.log=`<b>せいかい！</b> ⚡+1（いま${C.en}）`+gl; } else { C.log=`ざんねん… 正解は「${esc(q.c[q.a])}」。${esc(q.e||"")}`; save.wrong[it.key]=(save.wrong[it.key]||0)+1; persist(); }
     C.phase="act"; renderCard(); });
   app.querySelectorAll("[data-ca]").forEach(b=>b.onclick=()=>{ const sp=b.dataset.ca==="sp"; if(sp) C.en-=2; const r=cDmg(me,fo,sp); fo.cur=Math.max(0,fo.cur-r.d);
@@ -12882,7 +12885,7 @@ function hyRival(){
     renderHaya(); }, 1100);
 }
 function hyAnswer(j){
-  const it=HY.qs[HY.i], q=it.q; if(HY.phase!=="me") return; HY.picked=j;
+  const it=HY.qs[HY.i], q=it.q; if(HY.phase!=="me") return; HY.picked=j; logAns(it.key, q, j===q.a, q.c[q.a], "早押し");
   if(j===q.a){ HY.me++; let b=""; if(!HY.chance && HY.pos<q.q.length*.6){ HY.early++; save.balls++; b=" 早押しボーナス！ フラスコ+1"; } HY.phase="show"; HY.log=`<b>ピンポンピンポン！ せいかい！</b> 1点ゲット！${b}`; }
   else { HY.wrong++; save.wrong[it.key]=(save.wrong[it.key]||0)+1; if(!HY.chance && Math.random()<.8){ HY.riv++; HY.log=`<b>ブブー！</b> 正解は「${esc(q.c[q.a])}」。${HY_RIVAL.n}がよこどりして1点…`; } else HY.log=`<b>ブブー！</b> 正解は「${esc(q.c[q.a])}」。`; HY.phase="show"; }
   persist(); renderHaya();
@@ -13399,6 +13402,61 @@ function finishTrainer(win){
 
 /* ---------- ひろば（ショップ・バトルタワー・バッジ・ずかんコンプリート） ---------- */
 let shopMsg="", plazaTab="shop", shopCat="move", shopType=null;
+
+/* ============================================================
+   v82: 学習のきろく。ユーザーの要望「解いた問題と間違えた問題をどこかに貯めといて」「時間（解いた日時・1日の勉強時間）」「正誤も」
+   - どこで解いても（ぼうけん・ダンジョン・テスト対策・早押し・カードバトル）1問ごとに save.alog に記録：日時・教科・単元・問題文・正誤・正しい答え
+   - 1日の勉強時間：答えと答えの間の時間を足していく（3分以上あいたら休けいとみなして1分だけ足す）。save.stime[日付]=秒
+   - ひろば「きろく」タブで一覧。保護者に送る（共有／CSV）
+   ============================================================ */
+const ALOG_MAX = 4000;
+function logPlace(){ if(typeof HY!=="undefined"&&HY&&document.getElementById("hyboard")) return "早押し"; if(B&&B.mix) return "テスト対策"; if(B&&B.qd) return "ダンジョン"; if(B&&B.trainer) return "タワー"; return B&&B.u&&B.u.id!=="mix"?"ぼうけん":""; }
+function logInfo(key){ const uid=String(key||"").split("|")[0], u=UNITS.find(x=>x.id===uid);
+  if(u) return {s:u.subject+(u.subject==="国語"?(kSrc(u)==="学校"?"（学校）":"（塾）"):""), u:unitLabel(u)+" "+u.title};
+  return {s:"", u:uid}; }
+function logAns(key, q, ok, ansText, place){
+  try{
+    const now=Date.now(), info=logInfo(key), qt=String(q&&q.q||"").replace(/\s+/g," ").slice(0,90);
+    const L=save.alog||(save.alog=[]); L.push({t:now, k:key||"", s:info.s, u:info.u, q:qt, ok:ok?1:0, a:String(ansText||"").slice(0,60), p:place||logPlace()});
+    if(L.length>ALOG_MAX) L.splice(0, L.length-ALOG_MAX);
+    const st=save.stime||(save.stime={}), d=today(), gap=save.lastAnsT?(now-save.lastAnsT)/1000:30;
+    st[d]=(st[d]||0)+Math.round(gap>180?60:Math.max(3,gap)); save.lastAnsT=now;
+  }catch(e){}
+}
+const fmtT = t => { const d=new Date(t); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; };
+const fmtMin = sec => sec>=3600?`${Math.floor(sec/3600)}時間${Math.round(sec%3600/60)}分`:`${Math.round(sec/60)}分`;
+const dayOf = t => { const d=new Date(t); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+let LOGF={s:"", w:false, d:""};
+function logHTML(){
+  const L=save.alog||[], st=save.stime||{};
+  const days=[...new Set([...L.map(x=>dayOf(x.t)), ...Object.keys(st)])].sort().reverse().slice(0,14);
+  let h=`<div class="card" style="padding:10px 12px"><b>📒 学習のきろく</b><span class="mini" style="display:block">解いた日時・正誤・正しい答えを、1問ずつ記録しているよ（さいしん${ALOG_MAX}問まで）。</span>
+   <table class="logt"><tr><th>日付</th><th>勉強時間</th><th>解いた</th><th>正解</th><th>まちがい</th></tr>${days.map(d=>{ const a=L.filter(x=>dayOf(x.t)===d), ok=a.filter(x=>x.ok).length;
+     return `<tr data-ld="${d}" class="${LOGF.d===d?'on':''}"><td>${+d.slice(5,7)}/${+d.slice(8)}</td><td>${fmtMin(st[d]||0)}</td><td>${a.length}</td><td>${ok}${a.length?`（${Math.round(ok/a.length*100)}%）`:''}</td><td>${a.length-ok}</td></tr>`; }).join("")||'<tr><td colspan="5">まだ記録がないよ</td></tr>'}</table>
+   <div class="logbtns"><button class="btn alt" id="logshare">📤 保護者に送る（まとめ）</button><button class="btn alt" id="logcsv">📄 CSVで保存</button></div></div>`;
+  const subs=[...new Set(L.map(x=>x.s).filter(Boolean))];
+  let f=L.slice().reverse(); if(LOGF.s) f=f.filter(x=>x.s===LOGF.s); if(LOGF.w) f=f.filter(x=>!x.ok); if(LOGF.d) f=f.filter(x=>dayOf(x.t)===LOGF.d);
+  h+=`<div class="lfbar" style="flex-wrap:wrap"><select id="logs"><option value="">すべての教科</option>${subs.map(x=>`<option ${LOGF.s===x?'selected':''}>${esc(x)}</option>`).join("")}</select>
+    <label class="mini"><input type="checkbox" id="logw" ${LOGF.w?'checked':''}> まちがいだけ</label>${LOGF.d?`<button class="tc-b" id="logd" style="flex:none;padding:3px 8px">${+LOGF.d.slice(5,7)}/${+LOGF.d.slice(8)} ×</button>`:''}<span class="mini">${f.length}問</span></div>`;
+  h+=`<div class="loglist">${f.slice(0,200).map(x=>`<div class="logrow ${x.ok?'ok':'ng'}"><span class="lk">${x.ok?'○':'×'}</span><div><small>${fmtT(x.t)}・${esc(x.u)}${x.p?`・${esc(x.p)}`:''}</small><p>${esc(x.q)}</p>${x.ok?'':`<small>正しい答え：<b>${esc(x.a)}</b></small>`}</div></div>`).join("")}${f.length>200?'<p class="mini">（新しい200問だけ表示）</p>':''}</div>`;
+  return h;
+}
+function logCSV(){ const L=save.alog||[]; const c=v=>`"${String(v).replace(/"/g,'""')}"`;
+  return "﻿日時,教科,単元,場所,正誤,問題,正しい答え\n"+L.map(x=>[fmtT(x.t),x.s,x.u,x.p||"",x.ok?"○":"×",x.q,x.a].map(c).join(",")).join("\n"); }
+function logSummary(){ const L=save.alog||[], st=save.stime||{}, days=[...new Set(L.map(x=>dayOf(x.t)))].sort().reverse().slice(0,7);
+  let t="【理科クエスト 学習のきろく】\n"; for(const d of days){ const a=L.filter(x=>dayOf(x.t)===d), ok=a.filter(x=>x.ok).length; t+=`${+d.slice(5,7)}/${+d.slice(8)}　${fmtMin(st[d]||0)}　${a.length}問（正解${ok}・まちがい${a.length-ok}）\n`; }
+  const w=L.filter(x=>!x.ok).slice(-15).reverse(); if(w.length){ t+="\n■ さいきんまちがえた問題\n"+w.map(x=>`・${fmtT(x.t)} ${x.s} ${x.u}\n　${x.q}\n　→ 正しい答え：${x.a}`).join("\n"); }
+  return t; }
+function bindLog(rer){
+  app.querySelectorAll("[data-ld]").forEach(r=>r.onclick=()=>{ LOGF.d = LOGF.d===r.dataset.ld?"":r.dataset.ld; rer(); });
+  const ls=document.getElementById("logs"); if(ls) ls.onchange=()=>{ LOGF.s=ls.value; rer(); };
+  const lw=document.getElementById("logw"); if(lw) lw.onchange=()=>{ LOGF.w=lw.checked; rer(); };
+  const ld=document.getElementById("logd"); if(ld) ld.onclick=()=>{ LOGF.d=""; rer(); };
+  const sh=document.getElementById("logshare"); if(sh) sh.onclick=async()=>{ const t=logSummary(); try{ if(navigator.share){ await navigator.share({title:"学習のきろく", text:t}); return; } }catch(e){ if(e&&e.name==="AbortError") return; } try{ await navigator.clipboard.writeText(t); sh.textContent="✅ コピーしたよ（LINEなどにはりつけてね）"; }catch(e){ alert(t); } };
+  const cv=document.getElementById("logcsv"); if(cv) cv.onclick=async()=>{ const blob=new Blob([logCSV()],{type:"text/csv"}), name=`rikaquest-log-${today()}.csv`;
+    try{ const file=new File([blob],name,{type:"text/csv"}); if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:"学習のきろく"}); return; } }catch(e){ if(e&&e.name==="AbortError") return; }
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); };
+}
 /* v45: ひろばはタブ切りかえ（ショップ／ミッション／タワー／バッジ／コンプリート）。ショップはカテゴリタブ＋ふつうのわざはタイプでしぼりこみ */
 function showPlaza(){
   const gets=rewardCards();
@@ -13406,7 +13464,7 @@ function showPlaza(){
   let h=`<h2 class="sec-h">ひろば</h2><div class="card shophead"><span class="pill">${flaskSVG} フラスコ ×${save.balls}</span><span class="mini">フラスコで道具を買えるよ。つかまえる分ものこしておこう</span></div>`;
   if(gets) h+=`<div class="gets">${gets}</div>`;
   if(shopMsg) h+=`<p class="shopmsg">${shopMsg}</p>`;
-  const PT=[["shop","ショップ"],["card","カード"],["mission","ミッション"],["tower","タワー"],["badge","バッジ"],["dex","コンプ"]];
+  const PT=[["shop","ショップ"],["card","カード"],["mission","ミッション"],["tower","タワー"],["badge","バッジ"],["dex","コンプ"],["log","きろく"]];
   h+=`<div class="ptabs">${PT.map(([k,n])=>`<button class="${plazaTab===k?'on':''}" data-pt="${k}">${n}</button>`).join("")}</div>`;
   if(plazaTab==="shop"){
     const CATD={move:"なかまのタイプ（2つ目のタイプもふくむ）のわざを、Lvに関係なくおぼえられる。●の数が多いほどつよい（●●●は3コンボで使える）。「じょうたい」はどく・まひ・ねむりや、こうげき・ぼうぎょのアップダウン。「なかま」画面で使う",
@@ -13433,6 +13491,7 @@ function showPlaza(){
   }
   if(plazaTab==="mission") h+=missionHTML();
   if(plazaTab==="card") h+=cardTabHTML();
+  if(plazaTab==="log") h+=logHTML();
   if(plazaTab==="tower"){
   h+=`<div class="card btcard"><div class="btteam">${t.team.map(id=>`<div class="mon">${art(id,t.lv,{sil:!save.seen[id]})}</div>`).join("")}</div>
     <div><b>${nx}人目：${esc(t.nm)}</b><span class="mini">モンスター3びき・Lv.${t.lv}　さいこう記録 ${bt.best||0}人。クリアしたルートの問題（全教科）から出る。勝つとフラスコ +${3+nx}</span></div>
@@ -13450,6 +13509,7 @@ function showPlaza(){
   const rer=()=>{ const y=window.scrollY; showPlaza(); window.scrollTo(0,y); };
   app.querySelectorAll("[data-pt]").forEach(b=>b.onclick=()=>{ plazaTab=b.dataset.pt; rer(); });
   if(plazaTab==="card") bindCardTab(rer);
+  if(plazaTab==="log") bindLog(rer);
   app.querySelectorAll("[data-sc]").forEach(b=>b.onclick=()=>{ shopCat=b.dataset.sc; rer(); });
   app.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{ shopType=b.dataset.st; rer(); });
   app.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>{ const k=b.dataset.buy; if(buyItem(k)) shopMsg=`「${esc(ITEMS[k].n)}」を買った！`+(ITEMS[k].cat==="move"||ITEMS[k].cat==="tm"?'　「なかま」画面でおぼえさせよう':''); rer(); });
@@ -13785,6 +13845,7 @@ function judge(picked){
     ok = picked.length===ans.length && picked.every(p=>ans.includes(p)); ansText = ans.map(i=>q.c[i]).join("・");
     app.querySelectorAll(".choice").forEach(b=>{ const i=+b.dataset.i; b.disabled=true; b.classList.remove("sel"); if(ans.includes(i)) b.classList.add("ok"); else if(picked.includes(i)) b.classList.add("ng"); });
   }
+  logAns(item.key, q, ok, ansText);
   const rr=document.getElementById("redo"); if(rr) rr.parentNode.hidden=true;
   const dec=document.getElementById("dec"); if(dec) dec.hidden=true;
   document.getElementById("sub").hidden=true; app.querySelectorAll(".rlock").forEach(x=>x.remove());
@@ -14009,7 +14070,7 @@ function finishMix(win){
 }
 
 /* ---------- 新しい版のおしらせ（GitHub Pages 版のみ。version.json と比べる） ---------- */
-const APP_VER="20261203231420";
+const APP_VER="20261204142109";
 function checkUpdate(){
   if(APP_VER.startsWith("__") || !/^https?:/.test(location.protocol)) return;
   fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
