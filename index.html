@@ -11093,7 +11093,7 @@ function wildLv(base, boss){ return enemyLv(base, boss).lv; }
 /* 強い相手ほど EXP が多い */
 const xp = n => Math.round(n*(1+((B&&B.wild)?B.wild.lv:1)/15));
 
-const APP_NO = "v82";
+const APP_NO = "v83";
 let save = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===2){ for(const [id,o] of Object.entries(s.owned)) if(o.form==null && SP[id]) o.form = formIdx(id,o.lv); if(!s.wrongEver) s.wrongEver=Object.fromEntries(Object.keys(s.wrong||{}).map(k=>[k,1])); cleanGone(s); return s; } }catch(e){}
@@ -11983,7 +11983,7 @@ function showDex(){
     return `<button class="card mcard ${own?'':'seenonly'}" data-id="${id}"><span class="no">${no}</span><div class="mon">${(own?artMine(id):art(id,1,{sil:true}))}</div><b>${esc(own?nameOf(id):SP[id].forms[0].n)}</b>${own?typesChip(id):'<span class="mini">見つけた</span>'}</button>`;
   }).join("")}</div>`;
   }
-  if(dexCat==="sp"){ const HOW={[EMPEROR]:"アタックテスト（第11〜15回）対策の8モードを全部★3（カイザーをもっていること）", [KAISER]:"アタックテスト対策の8モードを全部★3", yb_tenbin:"理科 第16回「てこ」のおわびのプレゼント（アプリを開くと自動でなかまに）", yb_shitenou:"理科 第16回「てこ」を11/30までに全部★3（でんせつのすみかもふくむ）", yb_phoenix:"理科・社会の第11〜15回を12/14までに全部★3"};
+  if(dexCat==="sp"){ const HOW={[EMPEROR]:"アタックテスト（第11〜15回）対策の8モードを全部★3（カイザーをもっていること）", [KAISER]:"アタックテスト対策の8モードを全部★3", yb_tenbin:"理科 第16回「てこ」のおわびのプレゼント（アプリを開くと自動でなかまに）", yb_shitenou:"理科 第16回「てこ」を11/30までに全部★3（でんせつのすみかもふくむ）", yb_phoenix:"理科・社会・国語（塾）の第11〜15回を12/16までに全部★3"};
     h += `<h2 class="sec-h" style="margin-top:14px">とくべつなモンスター</h2><p class="dexcount">テスト対策ややりこみボーナスでもらえるモンスター。「なかま」の一覧ではいちばん上のほうにいるよ。</p><div class="grid3 dexgrid">${[EMPEROR,KAISER,...YB_MON].map(id=>save.owned[id]?`<button class="card mcard urcell" data-id="${id}"><span class="no">とくべつ</span><div class="mon">${artMine(id)}</div><b>${esc(nameOf(id))}</b>${typesChip(id)}<small class="mini">${esc(HOW[id]||"")}</small></button>`:`<div class="card mcard unseen"><span class="no">とくべつ</span><div class="mon">${art(id,1,{sil:true})}</div><b>？？？</b><small class="mini">${esc(HOW[id]||"")}</small></div>`).join("")}</div>`; }
   if(dexCat==="gacha") h += `<h2 class="sec-h" style="margin-top:14px">ガチャのモンスター</h2><p class="dexcount">カードバトルのガチャで出る、ガチャ限定のモンスター</p><div class="grid3 dexgrid">${GACHA_ORDER.map(id=>save.owned[id]?`<button class="card mcard rarecell" data-id="${id}"><span class="no">${GACHA_MON[id].gacha===3?'SSR':'SR'}</span><div class="mon">${artMine(id)}</div><b>${esc(nameOf(id))}</b>${typesChip(id)}</button>`:`<div class="card mcard unseen"><span class="no">${GACHA_MON[id].gacha===3?'SSR':'SR'}</span><div class="mon">${art(id,1,{sil:true})}</div><b>？？？</b></div>`).join("")}</div>`;
   if(dexCat==="ur") h += `<h2 class="sec-h" style="margin-top:14px">ウルトラレア</h2><p class="dexcount">算数4「ぶんすうの城」の分数カードを全部★3にすると…</p><div class="grid3 dexgrid">${UR_ORDER.map(id=>save.owned[id]?`<button class="card mcard urcell" data-id="${id}"><span class="no">ウルトラレア</span><div class="mon">${artMine(id)}</div><b>${esc(nameOf(id))}</b>${typesChip(id)}</button>`:`<div class="card mcard unseen"><span class="no">ウルトラレア</span><div class="mon">${art(id,1,{sil:true})}</div><b>？？？</b></div>`).join("")}</div>`;
@@ -12709,7 +12709,7 @@ const ybMonCard = y => `<div class="card get urcard"><div class="mon">${artMine(
 function ybCardHTML(){
   const a=ybActive(); if(!a.length) return "";
   const md = d => `${+d.slice(5,7)}/${+d.slice(8)}`;
-  const gift = save.ybGiftNew ? `<div class="tc-row" style="align-items:center;gap:8px;background:#fff6d8;border-radius:12px;padding:6px"><div class="mon" style="width:52px;height:52px;flex:none">${artMine("yb_tenbin")}</div><div style="text-align:left"><b>🎁 おわびのプレゼント</b><br><span class="mini">てこの問題が図がなくてわかりにくかったので、<b>テンビンキング</b>をプレゼント！ 問題に図をつけたよ。第16回を全部★3にすると、さらに<b>シテンオウ</b>がなかまになる！</span></div></div>` : "";
+  const gift = ""; /* v83: 「お詫びのプレゼントとかもう終わったのは消してみやすく」→ おわびのお知らせは表示しない */
   return `<div class="card testcard"><b class="tc-h">🔥 やりこみボーナス</b>${gift}<span class="mini">対象のルートでは、1回で正解するたびフラスコ+1・クリアで+5（★3なら+10）・バトルチケット+1・はじめて★3でガチャ券+1。出てくるモンスターも豪華（色ちがい 1/5）！</span>
     ${a.map(y=>{ const n=ybKeys(y).length, d=ybDone(y), own=!!save.owned[y.mon];
       return `<div class="tc-row" style="align-items:center;gap:8px"><div class="mon" style="width:52px;height:52px;flex:none">${own?artMine(y.mon):art(y.mon,1,{sil:true})}</div><div style="text-align:left"><b>${esc(y.name)}　〜${md(y.to)}まで</b><br><span class="mini">${y.ids.map(id=>{ const u=UNITS.find(x=>x.id===id); return u&&unitOpen(u)?esc(unitLabel(u)):""; }).filter(Boolean).join("・")}</span><br><span class="mini"><b>★3 ${d} / ${n}</b>（でんせつのすみか ふくむ）${own?' → 特別なモンスターをゲット済み！':' → 全部★3で特別なモンスター！'}</span></div></div>`; }).join("")}</div>`;
@@ -14070,7 +14070,7 @@ function finishMix(win){
 }
 
 /* ---------- 新しい版のおしらせ（GitHub Pages 版のみ。version.json と比べる） ---------- */
-const APP_VER="20261204142109";
+const APP_VER="20261204142245";
 function checkUpdate(){
   if(APP_VER.startsWith("__") || !/^https?:/.test(location.protocol)) return;
   fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
