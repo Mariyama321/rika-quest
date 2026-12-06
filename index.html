@@ -257,7 +257,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .shopcat{font-size:16px;margin:14px 0 8px}
 .sttag{display:inline-block;font-size:10px;font-weight:800;border-radius:6px;padding:0 4px;margin-left:3px;color:#fff;vertical-align:middle;line-height:1.5}
 .sttag.psn{background:#9b4fd0}.sttag.par{background:#e0a800}.sttag.slp{background:#5b7bd5}.sttag.dn{background:#6b7a90}.sttag.up{background:#e8475a}
-.ptabs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:14px 0 10px;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0}
+.ptabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:14px 0 10px;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0}
 .ptabs button{border:2px solid var(--ink);border-radius:10px;background:var(--panel);padding:6px 2px;font-weight:800;font-size:11.5px;line-height:1.2}
 .ptabs button.on{background:var(--sun);box-shadow:0 2px 0 var(--ink)}
 .shopgrid{display:flex;flex-direction:column;gap:8px}
@@ -11093,7 +11093,7 @@ function wildLv(base, boss){ return enemyLv(base, boss).lv; }
 /* 強い相手ほど EXP が多い */
 const xp = n => Math.round(n*(1+((B&&B.wild)?B.wild.lv:1)/15));
 
-const APP_NO = "v83";
+const APP_NO = "v84";
 let save = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===2){ for(const [id,o] of Object.entries(s.owned)) if(o.form==null && SP[id]) o.form = formIdx(id,o.lv); if(!s.wrongEver) s.wrongEver=Object.fromEntries(Object.keys(s.wrong||{}).map(k=>[k,1])); cleanGone(s); return s; } }catch(e){}
@@ -13491,7 +13491,7 @@ function showPlaza(){
   }
   if(plazaTab==="mission") h+=missionHTML();
   if(plazaTab==="card") h+=cardTabHTML();
-  if(plazaTab==="log") h+=logHTML();
+  if(plazaTab==="log"){ try{ h+=logHTML(); }catch(e){ h+=`<div class="card" style="padding:12px"><b>きろくを表示できませんでした</b><p class="mini">この文をスクリーンショットして送ってください：<br>${esc(String(e&&e.message||e))}<br>${esc(String(e&&e.stack||"").slice(0,300))}</p></div>`; } }
   if(plazaTab==="tower"){
   h+=`<div class="card btcard"><div class="btteam">${t.team.map(id=>`<div class="mon">${art(id,t.lv,{sil:!save.seen[id]})}</div>`).join("")}</div>
     <div><b>${nx}人目：${esc(t.nm)}</b><span class="mini">モンスター3びき・Lv.${t.lv}　さいこう記録 ${bt.best||0}人。クリアしたルートの問題（全教科）から出る。勝つとフラスコ +${3+nx}</span></div>
@@ -13509,7 +13509,7 @@ function showPlaza(){
   const rer=()=>{ const y=window.scrollY; showPlaza(); window.scrollTo(0,y); };
   app.querySelectorAll("[data-pt]").forEach(b=>b.onclick=()=>{ plazaTab=b.dataset.pt; rer(); });
   if(plazaTab==="card") bindCardTab(rer);
-  if(plazaTab==="log") bindLog(rer);
+  if(plazaTab==="log"){ try{ bindLog(rer); }catch(e){} }
   app.querySelectorAll("[data-sc]").forEach(b=>b.onclick=()=>{ shopCat=b.dataset.sc; rer(); });
   app.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{ shopType=b.dataset.st; rer(); });
   app.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>{ const k=b.dataset.buy; if(buyItem(k)) shopMsg=`「${esc(ITEMS[k].n)}」を買った！`+(ITEMS[k].cat==="move"||ITEMS[k].cat==="tm"?'　「なかま」画面でおぼえさせよう':''); rer(); });
@@ -14070,7 +14070,7 @@ function finishMix(win){
 }
 
 /* ---------- 新しい版のおしらせ（GitHub Pages 版のみ。version.json と比べる） ---------- */
-const APP_VER="20261204142245";
+const APP_VER="20261206095455";
 function checkUpdate(){
   if(APP_VER.startsWith("__") || !/^https?:/.test(location.protocol)) return;
   fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
