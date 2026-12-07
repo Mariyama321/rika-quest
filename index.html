@@ -11093,7 +11093,7 @@ function wildLv(base, boss){ return enemyLv(base, boss).lv; }
 /* 強い相手ほど EXP が多い */
 const xp = n => Math.round(n*(1+((B&&B.wild)?B.wild.lv:1)/15));
 
-const APP_NO = "v84";
+const APP_NO = "v85";
 let save = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===2){ for(const [id,o] of Object.entries(s.owned)) if(o.form==null && SP[id]) o.form = formIdx(id,o.lv); if(!s.wrongEver) s.wrongEver=Object.fromEntries(Object.keys(s.wrong||{}).map(k=>[k,1])); cleanGone(s); return s; } }catch(e){}
@@ -11105,6 +11105,8 @@ function cleanGone(s){
   const ok=new Set(UNITS.flatMap(u=>u.stages.map(st=>u.id+"|"+st.id)));
   for(const box of [s.wrong, s.wrongEver]) if(box) for(const k of Object.keys(box)){ const [u,st]=k.split("|"); if(UNITS.some(x=>x.id===u) && !ok.has(u+"|"+st)) delete box[k]; }
 }
+/* v85: v82〜84でalogが配列になってしまった場合は qlog に移す */
+setTimeout(()=>{ try{ if(Array.isArray(save.alog)){ const A=save.alog; save.qlog=(save.qlog||[]).concat(A.filter(x=>x&&x.t)); const o={}; for(const k of Object.keys(A)) if(!/^\d+$/.test(k)) o[k]=A[k]; save.alog=o; persist(); } }catch(e){} },0);
 function persist(){ save.savedAt=Date.now(); try{ localStorage.setItem(KEY, JSON.stringify(save)); saveErr=""; }catch(e){ saveErr=e.name||"error"; } }
 /* 保存できる状態かの診断（端末・開き方によって保存できないことがあるため） */
 const STORE_OK = (()=>{ try{ localStorage.setItem("rq_test","1"); const ok=localStorage.getItem("rq_test")==="1"; localStorage.removeItem("rq_test"); return ok; }catch(e){ return false; } })();
@@ -13405,7 +13407,7 @@ let shopMsg="", plazaTab="shop", shopCat="move", shopType=null;
 
 /* ============================================================
    v82: 学習のきろく。ユーザーの要望「解いた問題と間違えた問題をどこかに貯めといて」「時間（解いた日時・1日の勉強時間）」「正誤も」
-   - どこで解いても（ぼうけん・ダンジョン・テスト対策・早押し・カードバトル）1問ごとに save.alog に記録：日時・教科・単元・問題文・正誤・正しい答え
+   - どこで解いても（ぼうけん・ダンジョン・テスト対策・早押し・カードバトル）1問ごとに save.qlog に記録（v85: save.alog は前からある「おうちの人へ」の集計と名前がぶつかっていたので変更）：日時・教科・単元・問題文・正誤・正しい答え
    - 1日の勉強時間：答えと答えの間の時間を足していく（3分以上あいたら休けいとみなして1分だけ足す）。save.stime[日付]=秒
    - ひろば「きろく」タブで一覧。保護者に送る（共有／CSV）
    ============================================================ */
@@ -13417,7 +13419,7 @@ function logInfo(key){ const uid=String(key||"").split("|")[0], u=UNITS.find(x=>
 function logAns(key, q, ok, ansText, place){
   try{
     const now=Date.now(), info=logInfo(key), qt=String(q&&q.q||"").replace(/\s+/g," ").slice(0,90);
-    const L=save.alog||(save.alog=[]); L.push({t:now, k:key||"", s:info.s, u:info.u, q:qt, ok:ok?1:0, a:String(ansText||"").slice(0,60), p:place||logPlace()});
+    const L=save.qlog||(save.qlog=[]); L.push({t:now, k:key||"", s:info.s, u:info.u, q:qt, ok:ok?1:0, a:String(ansText||"").slice(0,60), p:place||logPlace()});
     if(L.length>ALOG_MAX) L.splice(0, L.length-ALOG_MAX);
     const st=save.stime||(save.stime={}), d=today(), gap=save.lastAnsT?(now-save.lastAnsT)/1000:30;
     st[d]=(st[d]||0)+Math.round(gap>180?60:Math.max(3,gap)); save.lastAnsT=now;
@@ -13428,7 +13430,7 @@ const fmtMin = sec => sec>=3600?`${Math.floor(sec/3600)}時間${Math.round(sec%3
 const dayOf = t => { const d=new Date(t); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
 let LOGF={s:"", w:false, d:""};
 function logHTML(){
-  const L=save.alog||[], st=save.stime||{};
+  const L=save.qlog||[], st=save.stime||{};
   const days=[...new Set([...L.map(x=>dayOf(x.t)), ...Object.keys(st)])].sort().reverse().slice(0,14);
   let h=`<div class="card" style="padding:10px 12px"><b>📒 学習のきろく</b><span class="mini" style="display:block">解いた日時・正誤・正しい答えを、1問ずつ記録しているよ（さいしん${ALOG_MAX}問まで）。</span>
    <table class="logt"><tr><th>日付</th><th>勉強時間</th><th>解いた</th><th>正解</th><th>まちがい</th></tr>${days.map(d=>{ const a=L.filter(x=>dayOf(x.t)===d), ok=a.filter(x=>x.ok).length;
@@ -13441,9 +13443,9 @@ function logHTML(){
   h+=`<div class="loglist">${f.slice(0,200).map(x=>`<div class="logrow ${x.ok?'ok':'ng'}"><span class="lk">${x.ok?'○':'×'}</span><div><small>${fmtT(x.t)}・${esc(x.u)}${x.p?`・${esc(x.p)}`:''}</small><p>${esc(x.q)}</p>${x.ok?'':`<small>正しい答え：<b>${esc(x.a)}</b></small>`}</div></div>`).join("")}${f.length>200?'<p class="mini">（新しい200問だけ表示）</p>':''}</div>`;
   return h;
 }
-function logCSV(){ const L=save.alog||[]; const c=v=>`"${String(v).replace(/"/g,'""')}"`;
+function logCSV(){ const L=save.qlog||[]; const c=v=>`"${String(v).replace(/"/g,'""')}"`;
   return "﻿日時,教科,単元,場所,正誤,問題,正しい答え\n"+L.map(x=>[fmtT(x.t),x.s,x.u,x.p||"",x.ok?"○":"×",x.q,x.a].map(c).join(",")).join("\n"); }
-function logSummary(){ const L=save.alog||[], st=save.stime||{}, days=[...new Set(L.map(x=>dayOf(x.t)))].sort().reverse().slice(0,7);
+function logSummary(){ const L=save.qlog||[], st=save.stime||{}, days=[...new Set(L.map(x=>dayOf(x.t)))].sort().reverse().slice(0,7);
   let t="【理科クエスト 学習のきろく】\n"; for(const d of days){ const a=L.filter(x=>dayOf(x.t)===d), ok=a.filter(x=>x.ok).length; t+=`${+d.slice(5,7)}/${+d.slice(8)}　${fmtMin(st[d]||0)}　${a.length}問（正解${ok}・まちがい${a.length-ok}）\n`; }
   const w=L.filter(x=>!x.ok).slice(-15).reverse(); if(w.length){ t+="\n■ さいきんまちがえた問題\n"+w.map(x=>`・${fmtT(x.t)} ${x.s} ${x.u}\n　${x.q}\n　→ 正しい答え：${x.a}`).join("\n"); }
   return t; }
@@ -14070,7 +14072,7 @@ function finishMix(win){
 }
 
 /* ---------- 新しい版のおしらせ（GitHub Pages 版のみ。version.json と比べる） ---------- */
-const APP_VER="20261206095455";
+const APP_VER="20261207125855";
 function checkUpdate(){
   if(APP_VER.startsWith("__") || !/^https?:/.test(location.protocol)) return;
   fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
