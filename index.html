@@ -11191,7 +11191,7 @@ function wildLv(base, boss){ return enemyLv(base, boss).lv; }
 /* 強い相手ほど EXP が多い */
 const xp = n => Math.round(n*(1+((B&&B.wild)?B.wild.lv:1)/15));
 
-const APP_NO = "v87";
+const APP_NO = "v88";
 let save = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===2){ for(const [id,o] of Object.entries(s.owned)) if(o.form==null && SP[id]) o.form = formIdx(id,o.lv); if(!s.wrongEver) s.wrongEver=Object.fromEntries(Object.keys(s.wrong||{}).map(k=>[k,1])); cleanGone(s); return s; } }catch(e){}
@@ -14170,7 +14170,7 @@ function finishMix(win){
 }
 
 /* ---------- 新しい版のおしらせ（GitHub Pages 版のみ。version.json と比べる） ---------- */
-const APP_VER="20261210083546";
+const APP_VER="20261210085243";
 function checkUpdate(){
   if(APP_VER.startsWith("__") || !/^https?:/.test(location.protocol)) return;
   fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
@@ -14197,11 +14197,18 @@ const TANI_U = {
   len:{name:"長さ", u:{"mm":-3,"cm":-2,"m":0,"km":3}},
   wt:{name:"重さ", u:{"mg":-3,"g":0,"kg":3,"t":6}},
   area:{name:"面積", u:{"cm²":-4,"m²":0,"a":2,"ha":4,"km²":6}},
-  vol:{name:"かさ・体積", u:{"mL":-3,"cm³":-3,"dL":-1,"L":0,"kL":3,"m³":3}}
+  vol:{name:"かさ", u:{"mL":-3,"dL":-1,"L":0}} /* v88: 体積（cm³・m³）とkLはまだ習っていないので出さない */
 };
 const TANI_GAP=[1,3,7,14,30];
 const TANI_HINT={len:"1cm＝10mm、1m＝100cm、1km＝1000m", wt:"1g＝1000mg、1kg＝1000g、1t＝1000kg",
-  area:"1m²＝10000cm²、1a＝100m²、1ha＝100a＝10000m²、1km²＝100ha", vol:"1dL＝100mL、1L＝10dL＝1000mL、1mL＝1cm³、1kL＝1000L＝1m³"};
+  area:"1m²＝10000cm²、1a＝100m²、1ha＝100a＝10000m²、1km²＝100ha", vol:"1dL＝100mL、1L＝10dL＝1000mL"};
+/* v88: やさしい順に段階をふむ。「最初はやさしいものからにして1kmは何メートル見たいな段階を踏んで欲しい」
+   Lv1：1km＝□m（基本の関係）／Lv2：3km＝□m（整数倍）／Lv3：3000m＝□km（逆向き）／Lv4：小数（3.5km＝□m、250cm＝□m）
+   Lv5：2m35cm＝□cm（2つの単位）／Lv6：とびこえた換算（km→cm など）
+   今のレベルで1回目に5問続けて正解したら次のレベルへ。下のレベルの問題もときどきまぜる */
+const TANI_BASIC=[["len","cm","mm"],["len","m","cm"],["len","km","m"],["len","m","mm"],["wt","g","mg"],["wt","kg","g"],["wt","t","kg"],
+  ["area","m²","cm²"],["area","a","m²"],["area","ha","a"],["area","ha","m²"],["area","km²","ha"],["vol","dL","mL"],["vol","L","dL"],["vol","L","mL"]];
+const TANI_LV=["","やさしい","整数","ぎゃく向き","小数","2つの単位","いろいろ"];
 function tnShift(str, k){ // 10^k 倍（文字列のまま）
   let [i,f=""]=String(str).split("."); let d=i+f, p=i.length+k;
   if(p<=0){ d="0".repeat(1-p)+d; p=1; } if(p>d.length) d=d+"0".repeat(p-d.length);
@@ -14210,34 +14217,39 @@ function tnShift(str, k){ // 10^k 倍（文字列のまま）
 const tnNorm = s => { s=String(s).trim(); if(!/^\d*\.?\d*$/.test(s)||s===""||s===".") return null; return tnShift(s.startsWith(".")?"0"+s:s,0); };
 function tnSave(){ return save.tani||(save.tani={q:{},st:{},days:{}}); }
 function tnAddDays(d,n){ const t=new Date(d+"T12:00:00"); t.setDate(t.getDate()+n); return dayOf(t.getTime()); }
-function tnNew(){
-  const T=tnSave(), dims=Object.keys(TANI_U);
+function tnLv(){ const T=tnSave(); return T.lv||1; }
+function tnGen(lv){
+  const T=tnSave(), pick=a=>a[Math.floor(Math.random()*a.length)];
+  const wpick=arr=>{ let tot=0; const w=arr.map(([dm,f,t])=>{ const st=T.st[dm+"|"+f+">"+t]||[0,0]; const x=1+st[1]*2/(1+st[0]*0.5); tot+=x; return x; }); let r=Math.random()*tot; for(let i=0;i<arr.length;i++){ r-=w[i]; if(r<=0) return arr[i]; } return arr[0]; };
+  const k=(dm,f,t)=>TANI_U[dm].u[f]-TANI_U[dm].u[t];
   for(let tries=0; tries<200; tries++){
-    // ニガテな種類ほど出やすく
-    const pairs=[]; for(const dm of dims){ const us=Object.keys(TANI_U[dm].u); for(const f of us) for(const t of us){ if(f===t) continue; const df=TANI_U[dm].u[f]-TANI_U[dm].u[t]; if(Math.abs(df)>6 || df===0) continue; const st=T.st[dm+"|"+f+">"+t]||[0,0]; pairs.push([dm,f,t,1+st[1]*2/(1+st[0]*0.5)]); } }
-    let r=Math.random()*pairs.reduce((a,p)=>a+p[3],0), pk=pairs[0]; for(const p of pairs){ r-=p[3]; if(r<=0){ pk=p; break; } }
-    const [dm,f,t]=pk, k=TANI_U[dm].u[f]-TANI_U[dm].u[t];
-    const base=[1,2,3,4,5,6,7,8,9,12,15,18,25,35,45,60,75,125,250,360,480][Math.floor(Math.random()*21)];
-    const v=tnShift(String(base), -Math.floor(Math.random()*4));
-    const ans=tnShift(v,k);
-    if(Number(v)<0.01 || Number(ans)<0.01 || Number(v)>=100000 || Number(ans)>=10000000 || (ans.split(".")[1]||"").length>3 || (v.split(".")[1]||"").length>3) continue;
-    return {v,f,t,dm};
+    if(lv===1){ const [dm,b,sm]=wpick(TANI_BASIC); return {v:"1",f:b,t:sm,dm,lv}; }
+    if(lv===2){ const [dm,b,sm]=wpick(TANI_BASIC); return {v:String(pick([2,3,4,5,6,7,8,9,10,12,15,20,25,30,50])),f:b,t:sm,dm,lv}; }
+    if(lv===3){ const [dm,b,sm]=wpick(TANI_BASIC); const n=pick([1,2,3,4,5,6,7,8,9,10,12,15,20,25]); return {v:tnShift(String(n),k(dm,b,sm)), f:sm, t:b, dm, lv}; }
+    if(lv===4){ const rev=Math.random()<.5; let [dm,b,sm]=wpick(TANI_BASIC); const [f,t]=rev?[sm,b]:[b,sm];
+      const n=pick(["1.5","2.5","3.5","0.5","0.2","0.8","1.2","4.6","0.25","2.75","0.05"]);
+      const v=rev?tnShift(n, k(dm,t,f)):n; const ans=tnShift(v,k(dm,f,t)); if((ans.split(".")[1]||"").length>2||(v.split(".")[1]||"").length>2) continue; return {v,f,t,dm,lv}; }
+    if(lv===5){ const opts=TANI_BASIC.filter(([dm,b,sm])=>k(dm,b,sm)<=3); const [dm,b,sm]=pick(opts); const r=Math.round(Math.pow(10,k(dm,b,sm)));
+      const a=1+Math.floor(Math.random()*9), c=1+Math.floor(Math.random()*(r-1)); return {v:`${a}${b}${c}`, mix:[a,b,c,sm], f:b, t:sm, dm, lv}; }
+    // lv6: とびこえた換算・小数
+    const dms=Object.keys(TANI_U), dm=pick(dms), us=Object.keys(TANI_U[dm].u), f=pick(us), t=pick(us); const kk=k(dm,f,t);
+    if(f===t||Math.abs(kk)>6||Math.abs(kk)<2) continue;
+    const base=pick([1,2,3,4,5,6,7,8,9,12,15,25,35,45,75,125,250]); const v=tnShift(String(base), -Math.floor(Math.random()*3)); const ans=tnShift(v,kk);
+    if(Number(v)<0.01||Number(ans)<0.01||Number(ans)>=10000000||(ans.split(".")[1]||"").length>3) continue;
+    return {v,f,t,dm,lv};
   }
-  return {v:"3",f:"km",t:"m",dm:"len"};
-}
-function tnMixed(){ // 2m35cm＝□cm のような問題
-  const opts=[["len","m","cm",100],["len","km","m",1000],["len","cm","mm",10],["wt","kg","g",1000],["wt","t","kg",1000],["vol","L","dL",10],["vol","L","mL",1000],["vol","dL","mL",100]];
-  const [dm,b,s,r]=opts[Math.floor(Math.random()*opts.length)]; const a=1+Math.floor(Math.random()*9), c=1+Math.floor(Math.random()*(r-1));
-  return {v:`${a}${b}${c}`, mix:[a,b,c,s], f:b, t:s, dm};
+  return {v:"1",f:"km",t:"m",dm:"len",lv:1};
 }
 function tnQText(p){ return p.mix?`${p.mix[0]}${p.mix[1]}${p.mix[2]}${p.mix[3]} ＝ □ ${p.t}`:`${p.v} ${p.f} ＝ □ ${p.t}`; }
 function tnAns(p){ if(p.mix){ const r=Math.round(Math.pow(10, TANI_U[p.dm].u[p.f]-TANI_U[p.dm].u[p.t])); return String(p.mix[0]*r+p.mix[2]); } return tnShift(p.v, TANI_U[p.dm].u[p.f]-TANI_U[p.dm].u[p.t]); }
 const tnId = p => p.mix?`mix|${p.mix.join("|")}`:`${p.v}|${p.f}|${p.t}`;
 function tnPick(){
   const T=tnSave(), d=today(), out=[];
+  for(const [id,x] of Object.entries(T.q)){ const pp=x.p||{}; if(!TANI_U[pp.dm]||!(pp.f in TANI_U[pp.dm].u)||!(pp.t in TANI_U[pp.dm].u)) delete T.q[id]; } // v88: 体積など出さなくなった単位は消す
   const due=Object.entries(T.q).filter(([id,x])=>x.due<=d).sort((a,b)=>a[1].due<b[1].due?-1:1);
   for(const [id,x] of due){ if(out.length>=3) break; out.push({...x.p, rev:true}); }
-  while(out.length<3){ const p=Math.random()<0.2?tnMixed():tnNew(); if(!out.some(o=>tnId(o)===tnId(p)) && !T.q[tnId(p)]) out.push(p); }
+  const L=tnLv(); let guard=0;
+  while(out.length<3 && guard++<500){ const lv=(L>1&&Math.random()<0.3)?1+Math.floor(Math.random()*(L-1)):L; const p=tnGen(lv); if(!out.some(o=>tnId(o)===tnId(p)) && !T.q[tnId(p)]) out.push(p); }
   return out;
 }
 let TG=null;
@@ -14251,7 +14263,7 @@ function taniGate(){
 function tnDraw(){
   const ov=document.getElementById("taniov"); if(!ov||!TG) return; const p=TG.qs[TG.i], T=tnSave();
   const nrev=Object.values(T.q).filter(x=>x.due<=today()).length;
-  ov.innerHTML=`<div class="tanibox"><div class="tanihd"><b>📏 たんいチャレンジ</b><span>${TG.i+1} / 3</span></div>
+  ov.innerHTML=`<div class="tanibox"><div class="tanihd"><b>📏 たんいチャレンジ</b><span>${TG.i+1} / 3</span></div><div class="mini">Lv.${tnLv()} ${TANI_LV[tnLv()]}${tnLv()<6?`（あと${5-(tnSave().run||0)}問つづけて正解でレベルアップ）`:'（さいこうレベル）'}</div>
     <p class="mini" style="margin:2px 0 8px">3問とけたら、ぼうけんに出発できるよ！${nrev?`（ふくしゅう待ち ${nrev}問）`:''}</p>
     ${p.rev?'<div class="tanirev">🔁 前にまちがえた問題</div>':`<div class="tanirev new">${TANI_U[p.dm].name}</div>`}
     <div class="taniq">${esc(tnQText(p)).replace("□",`<span class="tanibox-in ${TG.miss?'ng':''}">${esc(TG.inp)||'&nbsp;'}</span>`)}</div>
@@ -14268,8 +14280,9 @@ function tnJudge(){
     const st=T.st[sk]||(T.st[sk]=[0,0]); st[ok?0:1]++;
     const dd=T.days[d]||(T.days[d]=[0,0]); dd[ok?0:1]++;
     try{ logAns("tani|"+id, {q:tnQText(p)}, ok, tnAns(p)+" "+p.t, "たんいチャレンジ"); }catch(e){}
+    if(!p.rev && p.lv===tnLv()){ if(ok){ T.run=(T.run||0)+1; if(T.run>=5 && tnLv()<6){ T.lv=tnLv()+1; T.run=0; TG.lvup=T.lv; } } else T.run=0; }
     const x=T.q[id];
-    if(!ok){ T.q[id]={p:{v:p.v,f:p.f,t:p.t,dm:p.dm,mix:p.mix}, box:0, due:tnAddDays(d,1), ng:(x?x.ng:0)+1}; }
+    if(!ok){ T.q[id]={p:{v:p.v,f:p.f,t:p.t,dm:p.dm,mix:p.mix,lv:p.lv}, box:0, due:tnAddDays(d,1), ng:(x?x.ng:0)+1}; }
     else if(x){ x.box++; if(x.box>=TANI_GAP.length) delete T.q[id]; else x.due=tnAddDays(d,TANI_GAP[x.box]); }
     persist();
   }
@@ -14278,7 +14291,7 @@ function tnJudge(){
   if(TG.i<3){ tnDraw(); return; }
   save.balls+=3; persist();
   const ov=document.getElementById("taniov");
-  ov.innerHTML=`<div class="tanibox" style="text-align:center"><h2 style="margin:6px 0">たんいチャレンジ クリア！</h2><p>フラスコ +3</p><button class="btn go" id="tanigo">ぼうけんへ！</button></div>`;
+  ov.innerHTML=`<div class="tanibox" style="text-align:center"><h2 style="margin:6px 0">たんいチャレンジ クリア！</h2><p>フラスコ +3</p>${TG.lvup?`<p style="font-weight:800;color:#d9822b">⬆ レベルアップ！ Lv.${TG.lvup} ${TANI_LV[TG.lvup]}になったよ</p>`:''}<button class="btn go" id="tanigo">ぼうけんへ！</button></div>`;
   document.getElementById("tanigo").onclick=()=>{ ov.remove(); document.body.style.overflow=""; TG=null; home(); };
 }
 
