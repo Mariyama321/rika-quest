@@ -578,6 +578,14 @@ body.dexonly .dexgrid .mcard.unseen, body.dexonly .dexgrid .mcard.seenonly{displ
 .logt{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px;font-variant-numeric:tabular-nums}.logt th,.logt td{border:1.5px solid #c9d6e6;padding:3px 4px;text-align:center}.logt th{background:var(--soft)}.logt tr[data-ld]{cursor:pointer}.logt tr.on td{background:#fff4d6}
 .logbtns{display:flex;gap:6px;margin-top:8px}.logbtns .btn{font-size:13px;padding:7px 4px}
 .loglist{display:flex;flex-direction:column;gap:6px}.logrow{display:flex;gap:8px;border:2px solid #c9d6e6;border-radius:10px;padding:6px 8px;background:#fff}.logrow.ng{border-color:#f3a3ae;background:#fff5f6}.logrow .lk{font-weight:800;font-size:18px;flex:none;width:20px;text-align:center}.logrow.ok .lk{color:var(--good)}.logrow.ng .lk{color:var(--bad)}.logrow p{margin:2px 0;font-size:13px;line-height:1.4}.logrow small{font-size:11px;color:var(--muted)}
+.taniov{position:fixed;inset:0;z-index:9999;background:rgba(20,40,70,.55);display:flex;align-items:center;justify-content:center;padding:12px}
+.tanibox{background:#fff;border:3px solid var(--ink,#23324a);border-radius:18px;padding:14px 14px 12px;width:100%;max-width:380px;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+.tanihd{display:flex;justify-content:space-between;align-items:center;font-size:17px}
+.tanirev{display:inline-block;font-size:12px;font-weight:800;background:#ffe3e6;color:#b3263b;border-radius:99px;padding:2px 10px}.tanirev.new{background:#e3f0ff;color:#2a5aa8}
+.taniq{font-size:28px;font-weight:800;text-align:center;margin:14px 0 10px;font-variant-numeric:tabular-nums;line-height:1.5}
+.tanibox-in{display:inline-block;min-width:90px;border-bottom:3px solid #2a5aa8;background:#f2f7ff;border-radius:6px;padding:0 6px;color:#2a5aa8}.tanibox-in.ng{border-color:#d33;background:#fff0f2}
+.tanimiss{background:#fff5f6;border:2px solid #f3a3ae;border-radius:10px;padding:8px;font-size:14px;margin-bottom:8px;text-align:center}
+.tanikeys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}.tanikeys button{font-size:24px;font-weight:800;padding:10px 0;border-radius:12px;border:2px solid #c9d6e6;background:#f8fbff;color:inherit}
 .qsubtabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 6px}
 .qsubtab{display:flex;align-items:center;gap:8px;padding:10px;border-radius:16px;border:3px solid var(--qc);background:#fff;color:var(--ink,#24324a);text-align:left;font:inherit;cursor:pointer;box-shadow:0 4px 0 rgba(36,50,74,.18)}
 .qsubtab .qs-ic{font-size:28px;line-height:1}
@@ -11183,7 +11191,7 @@ function wildLv(base, boss){ return enemyLv(base, boss).lv; }
 /* 強い相手ほど EXP が多い */
 const xp = n => Math.round(n*(1+((B&&B.wild)?B.wild.lv:1)/15));
 
-const APP_NO = "v86";
+const APP_NO = "v87";
 let save = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===2){ for(const [id,o] of Object.entries(s.owned)) if(o.form==null && SP[id]) o.form = formIdx(id,o.lv); if(!s.wrongEver) s.wrongEver=Object.fromEntries(Object.keys(s.wrong||{}).map(k=>[k,1])); cleanGone(s); return s; } }catch(e){}
@@ -13503,7 +13511,7 @@ let shopMsg="", plazaTab="shop", shopCat="move", shopType=null;
    ============================================================ */
 const ALOG_MAX = 4000;
 function logPlace(){ if(typeof HY!=="undefined"&&HY&&document.getElementById("hyboard")) return "早押し"; if(B&&B.mix) return "テスト対策"; if(B&&B.qd) return "ダンジョン"; if(B&&B.trainer) return "タワー"; return B&&B.u&&B.u.id!=="mix"?"ぼうけん":""; }
-function logInfo(key){ const uid=String(key||"").split("|")[0], u=UNITS.find(x=>x.id===uid);
+function logInfo(key){ const uid=String(key||"").split("|")[0], u=UNITS.find(x=>x.id===uid); if(uid==="tani") return {s:"算数", u:"たんい換算"};
   if(u) return {s:u.subject+(u.subject==="国語"?(kSrc(u)==="学校"?"（学校）":"（塾）"):""), u:unitLabel(u)+" "+u.title};
   return {s:"", u:uid}; }
 function logAns(key, q, ok, ansText, place){
@@ -14162,7 +14170,7 @@ function finishMix(win){
 }
 
 /* ---------- 新しい版のおしらせ（GitHub Pages 版のみ。version.json と比べる） ---------- */
-const APP_VER="20261207220311";
+const APP_VER="20261210083546";
 function checkUpdate(){
   if(APP_VER.startsWith("__") || !/^https?:/.test(location.protocol)) return;
   fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
@@ -14170,14 +14178,112 @@ function checkUpdate(){
     const d=document.createElement("button"); d.id="updbar"; d.className="updbar";
     d.innerHTML="新しい版があります。タップして更新！"; d.onclick=()=>location.replace(location.pathname+"?v="+j.v);
     document.body.appendChild(d);
-    if(!B) setTimeout(()=>{ if(!B) location.replace(location.pathname+"?v="+j.v); }, 2500);
+    if(!B&&!TG) setTimeout(()=>{ if(!B&&!TG) location.replace(location.pathname+"?v="+j.v); }, 2500);
   }).catch(()=>{});
 }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) checkUpdate(); });
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-mix]"); if(!b||B) return; const [sj,m]=b.dataset.mix.split("|"); startMix(sj,m); });
 setTimeout(checkUpdate,1500);
 
+/* ============================================================
+   v87: たんいチャレンジ。ユーザーの要望：
+   「単位換算 長さ、重さ、面積などを徹底的に反復させたく、リカクエスト開いたら必ず3問出るようにして欲しい。
+     とかないと次にいけない。間違ったものはまた次の日とか1週間後とかとにかく徹底反復してほしい」
+   - アプリを開くたびに3問（数字を打ちこむ）。正しく入力するまで先へ進めない
+   - まちがえた問題は save.tani.q に入り、翌日→3日後→1週間後→2週間後→1か月後 と出なおす（どこかでまちがえたら翌日にもどる）
+   - 単位はすべて10の累乗なので、小数点をずらして計算（誤差なし）
+   ============================================================ */
+const TANI_U = {
+  len:{name:"長さ", u:{"mm":-3,"cm":-2,"m":0,"km":3}},
+  wt:{name:"重さ", u:{"mg":-3,"g":0,"kg":3,"t":6}},
+  area:{name:"面積", u:{"cm²":-4,"m²":0,"a":2,"ha":4,"km²":6}},
+  vol:{name:"かさ・体積", u:{"mL":-3,"cm³":-3,"dL":-1,"L":0,"kL":3,"m³":3}}
+};
+const TANI_GAP=[1,3,7,14,30];
+const TANI_HINT={len:"1cm＝10mm、1m＝100cm、1km＝1000m", wt:"1g＝1000mg、1kg＝1000g、1t＝1000kg",
+  area:"1m²＝10000cm²、1a＝100m²、1ha＝100a＝10000m²、1km²＝100ha", vol:"1dL＝100mL、1L＝10dL＝1000mL、1mL＝1cm³、1kL＝1000L＝1m³"};
+function tnShift(str, k){ // 10^k 倍（文字列のまま）
+  let [i,f=""]=String(str).split("."); let d=i+f, p=i.length+k;
+  if(p<=0){ d="0".repeat(1-p)+d; p=1; } if(p>d.length) d=d+"0".repeat(p-d.length);
+  let a=d.slice(0,p).replace(/^0+(?=\d)/,""), b=d.slice(p).replace(/0+$/,"");
+  return b?a+"."+b:a; }
+const tnNorm = s => { s=String(s).trim(); if(!/^\d*\.?\d*$/.test(s)||s===""||s===".") return null; return tnShift(s.startsWith(".")?"0"+s:s,0); };
+function tnSave(){ return save.tani||(save.tani={q:{},st:{},days:{}}); }
+function tnAddDays(d,n){ const t=new Date(d+"T12:00:00"); t.setDate(t.getDate()+n); return dayOf(t.getTime()); }
+function tnNew(){
+  const T=tnSave(), dims=Object.keys(TANI_U);
+  for(let tries=0; tries<200; tries++){
+    // ニガテな種類ほど出やすく
+    const pairs=[]; for(const dm of dims){ const us=Object.keys(TANI_U[dm].u); for(const f of us) for(const t of us){ if(f===t) continue; const df=TANI_U[dm].u[f]-TANI_U[dm].u[t]; if(Math.abs(df)>6 || df===0) continue; const st=T.st[dm+"|"+f+">"+t]||[0,0]; pairs.push([dm,f,t,1+st[1]*2/(1+st[0]*0.5)]); } }
+    let r=Math.random()*pairs.reduce((a,p)=>a+p[3],0), pk=pairs[0]; for(const p of pairs){ r-=p[3]; if(r<=0){ pk=p; break; } }
+    const [dm,f,t]=pk, k=TANI_U[dm].u[f]-TANI_U[dm].u[t];
+    const base=[1,2,3,4,5,6,7,8,9,12,15,18,25,35,45,60,75,125,250,360,480][Math.floor(Math.random()*21)];
+    const v=tnShift(String(base), -Math.floor(Math.random()*4));
+    const ans=tnShift(v,k);
+    if(Number(v)<0.01 || Number(ans)<0.01 || Number(v)>=100000 || Number(ans)>=10000000 || (ans.split(".")[1]||"").length>3 || (v.split(".")[1]||"").length>3) continue;
+    return {v,f,t,dm};
+  }
+  return {v:"3",f:"km",t:"m",dm:"len"};
+}
+function tnMixed(){ // 2m35cm＝□cm のような問題
+  const opts=[["len","m","cm",100],["len","km","m",1000],["len","cm","mm",10],["wt","kg","g",1000],["wt","t","kg",1000],["vol","L","dL",10],["vol","L","mL",1000],["vol","dL","mL",100]];
+  const [dm,b,s,r]=opts[Math.floor(Math.random()*opts.length)]; const a=1+Math.floor(Math.random()*9), c=1+Math.floor(Math.random()*(r-1));
+  return {v:`${a}${b}${c}`, mix:[a,b,c,s], f:b, t:s, dm};
+}
+function tnQText(p){ return p.mix?`${p.mix[0]}${p.mix[1]}${p.mix[2]}${p.mix[3]} ＝ □ ${p.t}`:`${p.v} ${p.f} ＝ □ ${p.t}`; }
+function tnAns(p){ if(p.mix){ const r=Math.round(Math.pow(10, TANI_U[p.dm].u[p.f]-TANI_U[p.dm].u[p.t])); return String(p.mix[0]*r+p.mix[2]); } return tnShift(p.v, TANI_U[p.dm].u[p.f]-TANI_U[p.dm].u[p.t]); }
+const tnId = p => p.mix?`mix|${p.mix.join("|")}`:`${p.v}|${p.f}|${p.t}`;
+function tnPick(){
+  const T=tnSave(), d=today(), out=[];
+  const due=Object.entries(T.q).filter(([id,x])=>x.due<=d).sort((a,b)=>a[1].due<b[1].due?-1:1);
+  for(const [id,x] of due){ if(out.length>=3) break; out.push({...x.p, rev:true}); }
+  while(out.length<3){ const p=Math.random()<0.2?tnMixed():tnNew(); if(!out.some(o=>tnId(o)===tnId(p)) && !T.q[tnId(p)]) out.push(p); }
+  return out;
+}
+let TG=null;
+function taniGate(){
+  try{
+    TG={qs:tnPick(), i:0, inp:"", miss:false, done:0};
+    const ov=document.createElement("div"); ov.id="taniov"; ov.className="taniov"; document.body.appendChild(ov);
+    document.body.style.overflow="hidden"; tnDraw();
+  }catch(e){ TG=null; const o=document.getElementById("taniov"); if(o) o.remove(); document.body.style.overflow=""; }
+}
+function tnDraw(){
+  const ov=document.getElementById("taniov"); if(!ov||!TG) return; const p=TG.qs[TG.i], T=tnSave();
+  const nrev=Object.values(T.q).filter(x=>x.due<=today()).length;
+  ov.innerHTML=`<div class="tanibox"><div class="tanihd"><b>📏 たんいチャレンジ</b><span>${TG.i+1} / 3</span></div>
+    <p class="mini" style="margin:2px 0 8px">3問とけたら、ぼうけんに出発できるよ！${nrev?`（ふくしゅう待ち ${nrev}問）`:''}</p>
+    ${p.rev?'<div class="tanirev">🔁 前にまちがえた問題</div>':`<div class="tanirev new">${TANI_U[p.dm].name}</div>`}
+    <div class="taniq">${esc(tnQText(p)).replace("□",`<span class="tanibox-in ${TG.miss?'ng':''}">${esc(TG.inp)||'&nbsp;'}</span>`)}</div>
+    ${TG.miss?`<div class="tanimiss">✖ せいかいは <b>${esc(tnAns(p))} ${esc(p.t)}</b><br><small>${esc(TANI_HINT[p.dm])}</small><br>正しい答えを入れて「けってい」しよう</div>`:''}
+    <div class="tanikeys">${["7","8","9","4","5","6","1","2","3","0",".","⌫"].map(k=>`<button data-tk="${k}">${k}</button>`).join("")}</div>
+    <button class="btn go" id="tanigo" ${TG.inp?'':'disabled'}>けってい</button></div>`;
+  ov.querySelectorAll("[data-tk]").forEach(b=>b.onclick=()=>{ const k=b.dataset.tk;
+    if(k==="⌫") TG.inp=TG.inp.slice(0,-1); else if(TG.inp.length<10 && !(k==="."&&TG.inp.includes("."))) TG.inp+=k; tnDraw(); });
+  document.getElementById("tanigo").onclick=tnJudge;
+}
+function tnJudge(){
+  const p=TG.qs[TG.i], T=tnSave(), ok=tnNorm(TG.inp)===tnNorm(tnAns(p)), id=tnId(p), d=today(), sk=p.dm+"|"+p.f+">"+p.t;
+  if(!TG.miss){ // 1回目の答えだけを記録
+    const st=T.st[sk]||(T.st[sk]=[0,0]); st[ok?0:1]++;
+    const dd=T.days[d]||(T.days[d]=[0,0]); dd[ok?0:1]++;
+    try{ logAns("tani|"+id, {q:tnQText(p)}, ok, tnAns(p)+" "+p.t, "たんいチャレンジ"); }catch(e){}
+    const x=T.q[id];
+    if(!ok){ T.q[id]={p:{v:p.v,f:p.f,t:p.t,dm:p.dm,mix:p.mix}, box:0, due:tnAddDays(d,1), ng:(x?x.ng:0)+1}; }
+    else if(x){ x.box++; if(x.box>=TANI_GAP.length) delete T.q[id]; else x.due=tnAddDays(d,TANI_GAP[x.box]); }
+    persist();
+  }
+  if(!ok){ TG.miss=true; TG.inp=""; tnDraw(); return; }
+  TG.i++; TG.inp=""; TG.miss=false;
+  if(TG.i<3){ tnDraw(); return; }
+  save.balls+=3; persist();
+  const ov=document.getElementById("taniov");
+  ov.innerHTML=`<div class="tanibox" style="text-align:center"><h2 style="margin:6px 0">たんいチャレンジ クリア！</h2><p>フラスコ +3</p><button class="btn go" id="tanigo">ぼうけんへ！</button></div>`;
+  document.getElementById("tanigo").onclick=()=>{ ov.remove(); document.body.style.overflow=""; TG=null; home(); };
+}
+
 home();
+taniGate();
 </script>
 
 
