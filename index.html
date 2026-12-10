@@ -177,6 +177,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @keyframes wob{0%,100%{transform:translate(184px,-62px) rotate(0)}30%{transform:translate(184px,-62px) rotate(-22deg)}70%{transform:translate(184px,-62px) rotate(22deg)}}
 .flask.rest{transform:translate(184px,-62px)}
 .mon.suck{transform:scale(.05);opacity:0}
+.fxlay{position:absolute;inset:0;pointer-events:none;z-index:6}.fxp{position:absolute;pointer-events:none}.fxp svg{display:block;width:100%;height:100%}.fxbeam{border-radius:99px;background:linear-gradient(180deg,rgba(255,246,168,0) 0,#fff6a8 30%,#fff 50%,#fff6a8 70%,rgba(255,246,168,0) 100%);box-shadow:0 0 18px #ffe14a}
 .mon.hit{animation:hit .45s}
 .mon.lunge{animation:lunge .45s}
 .mon.lunge2{animation:lunge2 .45s}
@@ -11191,7 +11192,7 @@ function wildLv(base, boss){ return enemyLv(base, boss).lv; }
 /* 強い相手ほど EXP が多い */
 const xp = n => Math.round(n*(1+((B&&B.wild)?B.wild.lv:1)/15));
 
-const APP_NO = "v89";
+const APP_NO = "v90";
 let save = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===2){ for(const [id,o] of Object.entries(s.owned)) if(o.form==null && SP[id]) o.form = formIdx(id,o.lv); if(!s.wrongEver) s.wrongEver=Object.fromEntries(Object.keys(s.wrong||{}).map(k=>[k,1])); cleanGone(s); return s; } }catch(e){}
@@ -13974,7 +13975,7 @@ function judge(picked){
     B.queue.shift(); B.tower.floor++; addExp(B.lead,xp(4));
     let bonus=""; if((B.tower.floor-1)%5===0){ save.balls++; B.ballsGot++; bonus=`<p><b>${B.tower.floor-1}階とうたつ！ フラスコを1つひろった！</b></p>`; }
     persist();
-    const wm=document.getElementById("wildMon"), mm=document.getElementById("meMon"); mm.classList.add("lunge"); setTimeout(()=>{ wm.classList.add("hit"); setTimeout(()=>wm.classList.add("faint"),300); },250);
+    const wm=document.getElementById("wildMon"), mm=document.getElementById("meMon"); mm.classList.add("lunge"); moveFX(SP[B.lead].type,"me",false); setTimeout(()=>{ wm.classList.add("hit"); setTimeout(()=>wm.classList.add("faint"),300); },450);
     setLog(`<b>${esc(nameOf(B.lead))}</b>のこうげき！ <b>${esc(nameOf(B.wild.id,B.wild.lv))}</b>をたおした！`);
     fb.innerHTML = `<div class="fb ok"><h3>せいかい！ ${B.tower.floor-1}階クリア</h3>${q.e?`<p>${esc(q.e)}</p>`:""}${bonus}</div><button class="btn go" id="next" style="margin-top:12px">${B.tower.floor}階へすすむ</button>`;
     document.getElementById("next").onclick=()=>{ B.busy=false; B.queue.push(towerNext()); B.lvBase=3+Math.floor(B.tower.floor/2); spawn(); renderBattle(true); };
@@ -14025,9 +14026,9 @@ function judge(picked){
     if(B.tower){ B.queue.shift(); B.queue.push(towerNext()); } else B.queue.push(B.queue.shift());
     persist();
     const wm=document.getElementById("wildMon"), mm=document.getElementById("meMon");
-    if(!blk) wm.classList.add("lunge2"); setTimeout(()=>{ if(blk) return; mm.classList.add("hit");
+    if(!blk){ wm.classList.add("lunge2"); moveFX(SP[B.wild.id]&&SP[B.wild.id].type, "wild", false); } setTimeout(()=>{ if(blk) return; mm.classList.add("hit");
       if(useHP()){ const t=document.createElement("div"); t.className="dmg me"; t.textContent=B.lastHurt; const fd=document.getElementById("field"); if(fd) fd.appendChild(t); updMyHP(); if(down) setTimeout(()=>mm.classList.add("faint"),350);
-        const pt=app.querySelector(".ptm"); if(pt) pt.outerHTML=hpMiniHTML(); } },200);
+        const pt=app.querySelector(".ptm"); if(pt) pt.outerHTML=hpMiniHTML(); } },420);
     if(!useHP() && !blk){ const hs=app.querySelectorAll(".hearts svg path"); if(hs[B.hearts]) hs[B.hearts].setAttribute("fill","#dfe6ee"); }
     setLog(hurt);
     fb.innerHTML = `<div class="fb ng">${wasTO?'<p><b>時間切れ！</b></p>':''}${ansText.length>18?`<h3>ざんねん…</h3><p><b>正解：${esc(ansText)}</b></p>`:`<h3>ざんねん… 正解は「${esc(ansText)}」</h3>`}${q.e?`<p>${esc(q.e)}</p>`:""}${qm}${hasty&&useHP()&&!blk?'<p class="mini hasty">すぐに答えてまちがえたので、ダメージが2倍になった！ 問題をよく読んでから答えよう。</p>':''}<p class="mini">解説を読んでから「わかった！」をおそう。</p><p class="mini">${B.tower?'ハートが0になると塔からおりるよ。':lost?'なかまが全員たおれてしまった…':down?'つぎのなかまにこうたいするよ。この問題は、あとでもう一度出てくるよ。':'この問題は、あとでもう一度出てくるよ。'}</p></div><button class="btn" id="next" style="margin-top:12px" disabled>${lost?'わかった！ …':down?'わかった！ つぎのなかまを出す':'わかった！'}</button>`;
@@ -14045,12 +14046,80 @@ function bagCount(){ const bb=bag(); return (bb.kizu||0)+(bb.mitsu||0); }
 function bagHTML(){ const bb=bag(), canK=useHP()&&hpOf(B.lead)<maxHPOf(B.lead), canM=B.sid!=="boss"&&!B.trainer&&!B.mitsu;
   return `<div class="bag">${(bb.kizu||0)>0?`<button data-bag="kizu" ${canK?'':'disabled'}>${itemSVG("kizu")}<span>きずぐすり ×${bb.kizu}<br><small>${canK?'HPを半分回復':useHP()?'HPはまんたん':'ここでは使えない'}</small></span></button>`:''}${(bb.mitsu||0)>0?`<button data-bag="mitsu" ${canM?'':'disabled'}>${itemSVG("mitsu")}<span>あまいミツ ×${bb.mitsu}<br><small>${canM?'まだいないモンスターを呼ぶ':'ここでは使えない'}</small></span></button>`:''}</div>`; }
 function lockActs(){ app.querySelectorAll(".acts button").forEach(b=>b.disabled=true); document.getElementById("field").scrollIntoView({behavior:"smooth",block:"start"}); }
+/* v90: わざのエフェクト。「技のイラストももう少し工夫してほしい」
+   わざのタイプごとに、うつ側から相手へ向かうアニメーションを出す（水しぶき・火の玉・葉っぱ・いなずま・岩・風・氷・光線）。
+   こうかばつぐん／きゅうしょ（big）は、つぶを多くして画面をゆらす */
+function fxPos(el, fd){ const a=el.getBoundingClientRect(), b=fd.getBoundingClientRect(); return {x:a.left-b.left+a.width/2, y:a.top-b.top+a.height/2, w:a.width}; }
+function moveFX(type, from="me", big=false){
+  try{
+    const fd=document.getElementById("field"), me=document.getElementById("meMon"), wd=document.getElementById("wildMon"); if(!fd||!me||!wd) return 0;
+    const A=fxPos(from==="me"?me:wd, fd), T=fxPos(from==="me"?wd:me, fd);
+    const lay=document.createElement("div"); lay.className="fxlay"; fd.appendChild(lay);
+    const W=fd.clientWidth, H=fd.clientHeight;
+    const svg=(w,h,inner)=>`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="overflow:visible">${inner}</svg>`;
+    const put=(html,x,y,w,h)=>{ const e=document.createElement("div"); e.className="fxp"; e.style.left=(x-w/2)+"px"; e.style.top=(y-h/2)+"px"; e.style.width=w+"px"; e.style.height=h+"px"; e.innerHTML=html; lay.appendChild(e); return e; };
+    const fly=(e,from,to,dur,delay=0,extra={})=>e.animate([{transform:`translate(0,0) rotate(0deg) scale(${extra.s0||1})`,opacity:1},
+      {transform:`translate(${(to.x-from.x)*.5}px,${(to.y-from.y)*.5-(extra.arc||0)}px) rotate(${(extra.rot||0)/2}deg) scale(${extra.s1||1})`,opacity:1,offset:.5},
+      {transform:`translate(${to.x-from.x}px,${to.y-from.y}px) rotate(${extra.rot||0}deg) scale(${extra.s1||1})`,opacity:extra.fade?0:1}],{duration:dur,delay,easing:"ease-in",fill:"both"});
+    const burst=(html,x,y,size,dur,delay)=>{ const e=put(html,x,y,size,size); e.animate([{transform:"scale(.2)",opacity:0},{transform:"scale(1)",opacity:1,offset:.35},{transform:"scale(1.35)",opacity:0}],{duration:dur,delay,fill:"both"}); };
+    const rnd=(a,b)=>a+Math.random()*(b-a), N=big?1.6:1; let end=600;
+    const t=type||"none";
+    if(t==="mizu"){
+      const drop=c=>svg(18,24,`<path d="M9 1 C9 1 2 11 2 16 a7 7 0 0 0 14 0 C16 11 9 1 9 1Z" fill="${c}" stroke="#1f5fa8" stroke-width="1.5"/><ellipse cx="6.5" cy="15" rx="2" ry="3" fill="#fff" opacity=".7"/>`);
+      for(let i=0;i<8*N;i++){ const e=put(drop(i%2?"#59b4ff":"#8fd3ff"),A.x+rnd(-10,10),A.y+rnd(-10,10),18,24); fly(e,A,{x:T.x+rnd(-22,22),y:T.y+rnd(-18,18)},420,i*35,{arc:rnd(20,50),rot:rnd(-40,40),fade:true}); }
+      burst(svg(120,120,`<circle cx="60" cy="60" r="40" fill="none" stroke="#59b4ff" stroke-width="6"/><circle cx="60" cy="60" r="26" fill="none" stroke="#bfe6ff" stroke-width="4"/>${[0,1,2,3,4,5,6,7].map(k=>`<circle cx="${60+52*Math.cos(k*.785)}" cy="${60+52*Math.sin(k*.785)}" r="5" fill="#8fd3ff"/>`).join("")}`),T.x,T.y,110*N,450,420); end=900;
+    }else if(t==="hono"){
+      const ball=svg(60,60,`<defs><radialGradient id="fxf${++PUID}"><stop offset="0" stop-color="#fff6b0"/><stop offset=".45" stop-color="#ffb02f"/><stop offset="1" stop-color="#ff4a1c" stop-opacity="0"/></radialGradient></defs><circle cx="30" cy="30" r="28" fill="url(#fxf${PUID})"/>`);
+      const e=put(ball,A.x,A.y,60*N,60*N); fly(e,A,T,420,0,{s0:.5,s1:1.2});
+      for(let i=0;i<6*N;i++){ const s=put(svg(16,16,`<circle cx="8" cy="8" r="6" fill="#ffb02f" opacity=".8"/>`),A.x,A.y,16,16); fly(s,A,{x:T.x+rnd(-30,30),y:T.y+rnd(-30,30)},460,40+i*30,{fade:true,s1:.3}); }
+      const fl=svg(40,60,`<path d="M20 58 C4 50 6 30 14 18 C14 28 20 30 20 30 C18 18 24 8 28 2 C30 16 40 24 36 42 C34 52 28 58 20 58Z" fill="#ff7a2f" stroke="#c43b12" stroke-width="2"/><path d="M20 56 C12 50 14 40 18 34 C20 42 26 42 26 48 C26 54 22 56 20 56Z" fill="#ffd23f"/>`);
+      for(let i=0;i<5*N;i++){ const e2=put(fl,T.x+rnd(-40,40),T.y+rnd(-10,25),40,60); e2.animate([{transform:"translateY(20px) scaleY(.3)",opacity:0},{transform:"translateY(0) scaleY(1.1)",opacity:1,offset:.4},{transform:"translateY(-25px) scaleY(.8)",opacity:0}],{duration:600,delay:400+i*50,fill:"both"}); }
+      end=1000;
+    }else if(t==="kusa"){
+      const leaf=c=>svg(26,16,`<path d="M1 8 C6 0 20 0 25 8 C20 16 6 16 1 8Z" fill="${c}" stroke="#2f6f2a" stroke-width="1.5"/><path d="M2 8 L24 8" stroke="#2f6f2a" stroke-width="1"/>`);
+      for(let i=0;i<10*N;i++){ const e=put(leaf(i%2?"#7ccf5a":"#a6e36f"),A.x,A.y+rnd(-15,15),26,16); fly(e,A,{x:T.x+rnd(-25,25),y:T.y+rnd(-25,25)},520,i*40,{arc:rnd(-40,40),rot:rnd(360,900),fade:true}); }
+      end=950;
+    }else if(t==="denki"){
+      const bolt=svg(60,140,`<path d="M34 2 L10 70 L28 70 L18 138 L52 52 L32 52 L46 2Z" fill="#ffe14a" stroke="#c99a00" stroke-width="3" stroke-linejoin="round"/>`);
+      for(let i=0;i<(big?3:2);i++){ const e=put(bolt,T.x+rnd(-15,15),T.y-60,50,120); e.animate([{opacity:0},{opacity:1,offset:.1},{opacity:.2,offset:.3},{opacity:1,offset:.5},{opacity:0}],{duration:380,delay:i*170,fill:"both"}); }
+      const fl=put("",W/2,H/2,W,H); fl.style.background="#fff7a8"; fl.animate([{opacity:0},{opacity:.55,offset:.15},{opacity:0}],{duration:320,delay:60,fill:"both"});
+      for(let i=0;i<8*N;i++){ const s=put(svg(14,14,`<path d="M7 0 L9 5 L14 7 L9 9 L7 14 L5 9 L0 7 L5 5Z" fill="#ffe14a"/>`),T.x,T.y,14,14); fly(s,T,{x:T.x+rnd(-60,60),y:T.y+rnd(-50,50)},380,150+i*20,{fade:true}); }
+      end=750;
+    }else if(t==="iwa"){
+      const rock=c=>svg(40,36,`<path d="M4 22 L10 6 L26 2 L38 14 L34 32 L14 34Z" fill="${c}" stroke="#4b3b2a" stroke-width="2.5" stroke-linejoin="round"/><path d="M10 10 L20 14 L26 6" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none"/>`);
+      for(let i=0;i<4*N;i++){ const x=T.x+rnd(-35,35), e=put(rock(i%2?"#a68a64":"#8c7356"),x,-30,34+rnd(0,14),32+rnd(0,12)); e.animate([{transform:"translateY(0) rotate(0deg)"},{transform:`translateY(${T.y+20+rnd(-10,15)}px) rotate(${rnd(-90,90)}deg)`}],{duration:380,delay:i*110,easing:"cubic-bezier(.55,0,1,.45)",fill:"both"}); }
+      for(let i=0;i<6;i++){ const d=put(svg(20,20,`<circle cx="10" cy="10" r="8" fill="#c9b48e" opacity=".7"/>`),T.x+rnd(-30,30),T.y+30,20,20); d.animate([{transform:"scale(.3)",opacity:0},{transform:`translate(${rnd(-40,40)}px,${rnd(-20,0)}px) scale(1.6)`,opacity:.8,offset:.4},{transform:`translate(${rnd(-60,60)}px,${rnd(-30,-10)}px) scale(2.2)`,opacity:0}],{duration:600,delay:450+i*40,fill:"both"}); }
+      end=1000;
+    }else if(t==="kaze"){
+      const arc=svg(50,50,`<path d="M8 40 C2 22 18 6 34 10 C46 14 46 30 34 32 C26 34 22 26 28 22" fill="none" stroke="#9fe0c9" stroke-width="5" stroke-linecap="round"/><path d="M12 44 C30 46 44 36 46 24" fill="none" stroke="#e6fff6" stroke-width="3" stroke-linecap="round"/>`);
+      for(let i=0;i<6*N;i++){ const e=put(arc,A.x,A.y+rnd(-20,20),46,46); fly(e,A,{x:T.x+rnd(-20,20),y:T.y+rnd(-25,25)},480,i*55,{rot:rnd(540,900),s0:.6,s1:1.3,fade:true}); }
+      end=900;
+    }else if(t==="koori"){
+      const shard=svg(14,40,`<path d="M7 0 L13 30 L7 40 L1 30Z" fill="#cdefff" stroke="#3b8fc4" stroke-width="1.5"/><path d="M7 4 L7 34" stroke="#fff" stroke-width="1.5"/>`);
+      for(let i=0;i<7*N;i++){ const to={x:T.x+rnd(-25,25),y:T.y+rnd(-20,20)}, ang=Math.atan2(to.y-A.y,to.x-A.x)*180/Math.PI+90; const e=put(`<div style="width:100%;height:100%;rotate:${ang}deg">${shard}</div>`,A.x,A.y,14,40); fly(e,A,to,360,i*45,{}); }
+      burst(svg(120,120,`${[0,1,2,3,4,5].map(k=>`<path d="M60 60 L${60+50*Math.cos(k*1.047)} ${60+50*Math.sin(k*1.047)}" stroke="#bfe9ff" stroke-width="6" stroke-linecap="round"/>`).join("")}<circle cx="60" cy="60" r="16" fill="#e8f8ff" stroke="#3b8fc4" stroke-width="3"/>`),T.x,T.y,110*N,550,380);
+      end=950;
+    }else if(t==="hikari"){
+      const len=Math.hypot(T.x-A.x,T.y-A.y), ang=Math.atan2(T.y-A.y,T.x-A.x)*180/Math.PI;
+      const bm=document.createElement("div"); bm.className="fxp fxbeam"; bm.style.left=A.x+"px"; bm.style.top=(A.y-9*N)+"px"; bm.style.width=len+"px"; bm.style.height=(18*N)+"px"; bm.style.transformOrigin="0 50%"; bm.style.rotate=ang+"deg"; lay.appendChild(bm);
+      bm.animate([{transform:"scaleX(0)",opacity:1},{transform:"scaleX(1)",opacity:1,offset:.45},{transform:"scaleX(1)",opacity:0}],{duration:650,fill:"both"});
+      for(let i=0;i<8*N;i++){ const s=put(svg(18,18,`<path d="M9 0 L11 7 L18 9 L11 11 L9 18 L7 11 L0 9 L7 7Z" fill="#fff6a8" stroke="#e0b400" stroke-width="1"/>`),T.x,T.y,18,18); fly(s,T,{x:T.x+rnd(-55,55),y:T.y+rnd(-45,45)},450,280+i*25,{rot:180,fade:true}); }
+      end=950;
+    }else{
+      burst(svg(80,80,`<path d="M40 2 L48 30 L78 28 L54 46 L66 76 L40 58 L14 76 L26 46 L2 28 L32 30Z" fill="#fff3b0" stroke="#24324a" stroke-width="3" stroke-linejoin="round"/>`),T.x,T.y,80*N,420,250); end=700;
+    }
+    if(big) fd.animate([{transform:"translate(0,0)"},{transform:"translate(-6px,3px)"},{transform:"translate(6px,-3px)"},{transform:"translate(-4px,2px)"},{transform:"translate(0,0)"}],{duration:320,delay:Math.max(0,end-650)});
+    setTimeout(()=>lay.remove(), end+200);
+    return end;
+  }catch(e){ return 0; }
+}
 function doAttack(k){
   if(typeof k!=="string") k=movesOf(B.lead)[0];
   lockActs();
   const M=MOVES[k], {m}=dmgOf(k), rl=dmgRoll(), d=Math.max(1, Math.round(dmgOf(k).d*rl.k)), weekUp = M.eff==="week" && SP[B.lead].day===new Date().getDay(); B.power=false;
   const w=B.wild, wm=document.getElementById("wildMon"), mm=document.getElementById("meMon");
   mm.classList.add("lunge");
+  moveFX(moveType(B.lead,k) || SP[B.lead].type, "me", m===2||rl.t==="crit");
   setTimeout(()=>{
     wm.classList.add("hit");
     const t=document.createElement("div"); t.className="dmg"+(m===2||rl.t==="crit"?" big":""); t.textContent=d; document.getElementById("field").appendChild(t);
@@ -14067,7 +14136,7 @@ function doAttack(k){
     else if(r<=.3) msg+=` よわっている！ フラスコのチャンス！`;
     setLog(msg);
     setTimeout(after, w.hp<=0?1300:1000);
-  },250);
+  },480);
 }
 function doBall(sup){
   lockActs();
@@ -14182,7 +14251,7 @@ function finishMix(win){
 }
 
 /* ---------- 新しい版のおしらせ（GitHub Pages 版のみ。version.json と比べる） ---------- */
-const APP_VER="20261210090302";
+const APP_VER="20261210091005";
 function checkUpdate(){
   if(APP_VER.startsWith("__") || !/^https?:/.test(location.protocol)) return;
   fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
