@@ -11191,7 +11191,7 @@ function wildLv(base, boss){ return enemyLv(base, boss).lv; }
 /* 強い相手ほど EXP が多い */
 const xp = n => Math.round(n*(1+((B&&B.wild)?B.wild.lv:1)/15));
 
-const APP_NO = "v88";
+const APP_NO = "v89";
 let save = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===2){ for(const [id,o] of Object.entries(s.owned)) if(o.form==null && SP[id]) o.form = formIdx(id,o.lv); if(!s.wrongEver) s.wrongEver=Object.fromEntries(Object.keys(s.wrong||{}).map(k=>[k,1])); cleanGone(s); return s; } }catch(e){}
@@ -11586,7 +11586,18 @@ let PUID=0;
 /* 種類ごとの大きさ（v31）。SP[id].size があればそれ、なければ体の形で決まる */
 const ARCH_SIZE = {bat:.82, bird:.88, beetle:.84, fox:.94, beast:1, tiger:1, turtle:1, serpent:1.02, golem:1.1, dragon:1.08, slime:.72, fish:.84, jelly:.95};
 function spSize(id, f=0){ const s=SP[id]; if(!s) return 1; if(s.size) return s.size; const a=Array.isArray(s.arch)?s.arch[f]:(s.arch||"beast"); return ARCH_SIZE[a]||1; }
+/* v89: リアルなモンスターの絵（AI画像生成）。「すべての点で、リアルにして」→ モンスターの絵を写真のように。
+   画像は img/mon/<id>.webp。できたものから REAL_IDS に足す。なかま画面の切りかえで「リアル／イラスト」をえらべる（save.realArt、はじめはリアル）。
+   シルエット（まだ持っていない）はイラストのまま。色ちがいは色相をずらして表示 */
+const REAL_IDS = new Set(["shizukun@0","shizukun@1","shizukun@2","hibatch@0","hibatch@1"]);
+const realOn = () => save.realArt !== false;
 function art(id, lv=1, opt={}){
+  const rf = (SP[id]&&!opt.sil&&!opt.noReal&&realOn()) ? (opt.f!=null ? opt.f : SP[id].legend ? 2 : formIdx(id, lv)) : 0;
+  const rk = !opt.sil && !opt.noReal && realOn() ? (REAL_IDS.has(id+"@"+rf) ? id+"@"+rf : REAL_IDS.has(id) ? id : "") : "";
+  if(rk){ /* id@しんか段階 の絵があればそれ、なければ id の絵 */
+    const sh = opt.shiny ? ' style="filter:hue-rotate(150deg) saturate(1.3)"' : '';
+    return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs><clipPath id="rc${++PUID}"><rect x="4" y="4" width="112" height="112" rx="18"/></clipPath></defs><image href="img/mon/${rk.replace("@","_")}.webp" x="4" y="4" width="112" height="112" clip-path="url(#rc${PUID})" preserveAspectRatio="xMidYMid slice"${sh}/>${opt.shiny?'<text x="104" y="22" font-size="18" text-anchor="middle">✨</text>':''}</svg>`;
+  }
   if(SP[id] && SP[id].custom==="frac") return urFracSVG(!!opt.sil);
   const s = SP[id], f = opt.f!=null ? opt.f : s.legend ? 2 : formIdx(id, lv), sil = !!opt.sil, K = "#24324a";
   const arch = Array.isArray(s.arch) ? s.arch[f] : (s.arch || "beast");
@@ -12007,7 +12018,7 @@ function showParty(){
   const idsAll = [...new Set([EMPEROR, KAISER, ...YB_MON, ...GACHA_ORDER, ...UR_ORDER, ...UMEGA_ORDER, ...DEX_ORDER, ...WEEK_ORDER, ...dayIds(), ...RARE_ORDER, ...QD_ORDER, ...MEGA_ORDER])].filter(id=>save.owned[id]&&SP[id]), ids=lfApply("party", idsAll);
   if(!partySel || !save.owned[partySel]) partySel = lead;
   const d = partySel, dO = save.owned[d], inP = save.party.includes(d);
-  app.innerHTML = `<h2 class="sec-h">なかま</h2>
+  app.innerHTML = `<h2 class="sec-h">なかま <button class="tc-b" id="realtg" style="float:right;font-size:12px;padding:3px 10px">絵：${realOn()?'📷 リアル':'🎨 イラスト'}</button></h2>
   <div class="card leadcard"><div class="mon">${artMine(lead)}</div><div style="min-width:0"><span class="mini">せんとう</span><h3>${esc(nameOf(lead))}</h3><div>${typesChip(lead)} <span class="mini">Lv.${o.lv}</span></div>
     <div class="bar expbar" style="margin-top:6px"><i style="width:${o.exp/need(o.lv)*100}%"></i></div><div class="mini" style="margin-top:4px">${SKILLS[s.skill].n}：${SKILLS[s.skill].d}</div>${canEvo(lead)?`<div class="mini" style="color:var(--accent)">しんかできる！</div>`:nf?`<div class="mini">${evoNeedText(nf)}でしんかできる</div>`:''}</div></div>
   <p class="mini" style="margin:16px 0 8px">パーティ（3ひきまで）は黄色。タップしてえらぼう。</p>
@@ -12029,6 +12040,7 @@ function showParty(){
   lfBind("party", ()=>{ const y=window.scrollY; showParty(); window.scrollTo(0,y); });
   if(partyJump){ partyJump=false; const det=app.querySelector(".card.detail"); if(det) det.scrollIntoView({behavior:"smooth", block:"start"}); }
   app.querySelectorAll(".mcard").forEach(b=>b.onclick=()=>{ partySel=b.dataset.id; partyJump=true; showParty(); });
+  { const rt=document.getElementById("realtg"); if(rt) rt.onclick=()=>{ save.realArt=!realOn(); persist(); const y=window.scrollY; showParty(); window.scrollTo(0,y); }; }
   const g=id=>document.getElementById(id);
   if(g("evo")) g("evo").onclick=()=>showEvolve(d);
   app.querySelectorAll("[data-mvup]").forEach(b=>b.onclick=()=>{ const k=b.dataset.mvup, o=save.owned[d], bb=bag(); if(!(bb.mvpow>0)) return; o.mvUp=o.mvUp||{}; if((o.mvUp[k]||0)>=5) return; o.mvUp[k]=(o.mvUp[k]||0)+1; bb.mvpow--; persist(); const y=window.scrollY; showParty(); window.scrollTo(0,y); });
@@ -14170,7 +14182,7 @@ function finishMix(win){
 }
 
 /* ---------- 新しい版のおしらせ（GitHub Pages 版のみ。version.json と比べる） ---------- */
-const APP_VER="20261210085243";
+const APP_VER="20261210090302";
 function checkUpdate(){
   if(APP_VER.startsWith("__") || !/^https?:/.test(location.protocol)) return;
   fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
