@@ -11192,7 +11192,7 @@ function wildLv(base, boss){ return enemyLv(base, boss).lv; }
 /* 強い相手ほど EXP が多い */
 const xp = n => Math.round(n*(1+((B&&B.wild)?B.wild.lv:1)/15));
 
-const APP_NO = "v90";
+const APP_NO = "v91";
 let save = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===2){ for(const [id,o] of Object.entries(s.owned)) if(o.form==null && SP[id]) o.form = formIdx(id,o.lv); if(!s.wrongEver) s.wrongEver=Object.fromEntries(Object.keys(s.wrong||{}).map(k=>[k,1])); cleanGone(s); return s; } }catch(e){}
@@ -13203,7 +13203,7 @@ function hurtLead(x=1){
   let heal=0; if(M.eff==="heal" && w.hp>0 && w.hp<w.max){ heal=Math.min(w.max-w.hp, Math.ceil(w.max*.1)); w.hp+=heal; }
   if(B.guard){ d=Math.ceil(d/2); B.guard=false; guarded=true; }
   B.hp[me]=Math.max(0, hpOf(me)-d);
-  return {d, mm, guarded, roll:rl.t, mv:M.n, heal};
+  return {d, mm, guarded, roll:rl.t, mv:M.n, heal, mk};
 }
 function healLead(r){ const me=B.lead, mx=maxHPOf(me), before=hpOf(me); B.hp[me]=Math.min(mx, before+Math.ceil(mx*r)); return B.hp[me]-before; }
 function hpMiniHTML(){ return `<div class="ptm">${save.party.filter(id=>save.owned[id]).map(id=>{ const r=hpOf(id)/maxHPOf(id); return `<span class="${id===B.lead?'cur':''} ${r<=0?'down':''}"><span class="bar hpbar ${hpClass(r)}"><i style="width:${r*100}%"></i></span></span>`; }).join("")}</div>`; }
@@ -13975,7 +13975,7 @@ function judge(picked){
     B.queue.shift(); B.tower.floor++; addExp(B.lead,xp(4));
     let bonus=""; if((B.tower.floor-1)%5===0){ save.balls++; B.ballsGot++; bonus=`<p><b>${B.tower.floor-1}階とうたつ！ フラスコを1つひろった！</b></p>`; }
     persist();
-    const wm=document.getElementById("wildMon"), mm=document.getElementById("meMon"); mm.classList.add("lunge"); moveFX(SP[B.lead].type,"me",false); setTimeout(()=>{ wm.classList.add("hit"); setTimeout(()=>wm.classList.add("faint"),300); },450);
+    const wm=document.getElementById("wildMon"), mm=document.getElementById("meMon"); mm.classList.add("lunge"); moveFX(movesOf(B.lead)[0]||"tackle","me",false,B.lead); setTimeout(()=>{ wm.classList.add("hit"); setTimeout(()=>wm.classList.add("faint"),300); },450);
     setLog(`<b>${esc(nameOf(B.lead))}</b>のこうげき！ <b>${esc(nameOf(B.wild.id,B.wild.lv))}</b>をたおした！`);
     fb.innerHTML = `<div class="fb ok"><h3>せいかい！ ${B.tower.floor-1}階クリア</h3>${q.e?`<p>${esc(q.e)}</p>`:""}${bonus}</div><button class="btn go" id="next" style="margin-top:12px">${B.tower.floor}階へすすむ</button>`;
     document.getElementById("next").onclick=()=>{ B.busy=false; B.queue.push(towerNext()); B.lvBase=3+Math.floor(B.tower.floor/2); spawn(); renderBattle(true); };
@@ -14013,10 +14013,10 @@ function judge(picked){
     const hasty = fast && !B.tower;
     const blk=stBlock(), pz=psnTick(false);
     if(blk){ hurt=blk+pz; B.lastHurt=null; }
-    else if(useHP()){ const r=hurtLead(hasty?2:1); down=hpOf(B.lead)<=0;
+    else if(useHP()){ const r=hurtLead(hasty?2:1); down=hpOf(B.lead)<=0; B.lastEMk=r.mk;
       hurt=(hasty?'<span class="hasty">あわてんぼう！</span> ':'')+`${B.trainer?'あいての':'やせいの'} <b>${esc(nameOf(B.wild.id,B.wild.lv))}</b>の <b>${esc(r.mv)}</b>！ ${r.mm===2?'こうかはばつぐんだ！ ':r.mm===.5?'こうかはいまひとつ。 ':''}${r.heal?`（あいてのHPが${r.heal}回復） `:''}${r.guarded?'まもりでダメージが半分！ ':''}${rollText(r.roll)}<b>${esc(nameOf(B.lead))}</b>に ${r.d}ダメージ！`+(down?` <b>${esc(nameOf(B.lead))}</b>はたおれてしまった…`:'');
       B.lastHurt=r.d; }
-    else { B.hearts--; hurt=`やせいの <b>${esc(nameOf(B.wild.id,B.wild.lv))}</b>の <b>${esc(MOVES[enemyMove(B.wild)].n)}</b>！ ハートが1つへった。`; }
+    else { B.hearts--; B.lastEMk=enemyMove(B.wild); hurt=`やせいの <b>${esc(nameOf(B.wild.id,B.wild.lv))}</b>の <b>${esc(MOVES[B.lastEMk].n)}</b>！ ハートが1つへった。`; }
     if(!blk && pz) hurt+=pz;
     if(pz || B.wild.hp<B.wild.max){ const bar=document.getElementById("whp"), r3=B.wild.hp/B.wild.max; if(bar){ bar.className="bar hpbar "+hpClass(r3); bar.firstElementChild.style.width=(r3*100)+"%"; } }
     const lost = useHP() ? !aliveIds().length : B.hearts<=0;
@@ -14026,9 +14026,9 @@ function judge(picked){
     if(B.tower){ B.queue.shift(); B.queue.push(towerNext()); } else B.queue.push(B.queue.shift());
     persist();
     const wm=document.getElementById("wildMon"), mm=document.getElementById("meMon");
-    if(!blk){ wm.classList.add("lunge2"); moveFX(SP[B.wild.id]&&SP[B.wild.id].type, "wild", false); } setTimeout(()=>{ if(blk) return; mm.classList.add("hit");
+    let eT=0; if(!blk){ wm.classList.add("lunge2"); eT=moveFX(B.lastEMk||"tackle", "wild", false, B.wild.id); } setTimeout(()=>{ if(blk) return; mm.classList.add("hit");
       if(useHP()){ const t=document.createElement("div"); t.className="dmg me"; t.textContent=B.lastHurt; const fd=document.getElementById("field"); if(fd) fd.appendChild(t); updMyHP(); if(down) setTimeout(()=>mm.classList.add("faint"),350);
-        const pt=app.querySelector(".ptm"); if(pt) pt.outerHTML=hpMiniHTML(); } },420);
+        const pt=app.querySelector(".ptm"); if(pt) pt.outerHTML=hpMiniHTML(); } }, Math.max(400, Math.min(900, (eT||700)-300)));
     if(!useHP() && !blk){ const hs=app.querySelectorAll(".hearts svg path"); if(hs[B.hearts]) hs[B.hearts].setAttribute("fill","#dfe6ee"); }
     setLog(hurt);
     fb.innerHTML = `<div class="fb ng">${wasTO?'<p><b>時間切れ！</b></p>':''}${ansText.length>18?`<h3>ざんねん…</h3><p><b>正解：${esc(ansText)}</b></p>`:`<h3>ざんねん… 正解は「${esc(ansText)}」</h3>`}${q.e?`<p>${esc(q.e)}</p>`:""}${qm}${hasty&&useHP()&&!blk?'<p class="mini hasty">すぐに答えてまちがえたので、ダメージが2倍になった！ 問題をよく読んでから答えよう。</p>':''}<p class="mini">解説を読んでから「わかった！」をおそう。</p><p class="mini">${B.tower?'ハートが0になると塔からおりるよ。':lost?'なかまが全員たおれてしまった…':down?'つぎのなかまにこうたいするよ。この問題は、あとでもう一度出てくるよ。':'この問題は、あとでもう一度出てくるよ。'}</p></div><button class="btn" id="next" style="margin-top:12px" disabled>${lost?'わかった！ …':down?'わかった！ つぎのなかまを出す':'わかった！'}</button>`;
@@ -14046,70 +14046,129 @@ function bagCount(){ const bb=bag(); return (bb.kizu||0)+(bb.mitsu||0); }
 function bagHTML(){ const bb=bag(), canK=useHP()&&hpOf(B.lead)<maxHPOf(B.lead), canM=B.sid!=="boss"&&!B.trainer&&!B.mitsu;
   return `<div class="bag">${(bb.kizu||0)>0?`<button data-bag="kizu" ${canK?'':'disabled'}>${itemSVG("kizu")}<span>きずぐすり ×${bb.kizu}<br><small>${canK?'HPを半分回復':useHP()?'HPはまんたん':'ここでは使えない'}</small></span></button>`:''}${(bb.mitsu||0)>0?`<button data-bag="mitsu" ${canM?'':'disabled'}>${itemSVG("mitsu")}<span>あまいミツ ×${bb.mitsu}<br><small>${canM?'まだいないモンスターを呼ぶ':'ここでは使えない'}</small></span></button>`:''}</div>`; }
 function lockActs(){ app.querySelectorAll(".acts button").forEach(b=>b.disabled=true); document.getElementById("field").scrollIntoView({behavior:"smooth",block:"start"}); }
-/* v90: わざのエフェクト。「技のイラストももう少し工夫してほしい」
-   わざのタイプごとに、うつ側から相手へ向かうアニメーションを出す（水しぶき・火の玉・葉っぱ・いなずま・岩・風・氷・光線）。
-   こうかばつぐん／きゅうしょ（big）は、つぶを多くして画面をゆらす */
+/* v91: わざごとのエフェクト。「もう少しバリエーション作って欲しい」「わざごとに変えたい」「敵の攻撃でも出して」
+   - 基本のわざ33こは、わざの名前に合わせて1つずつ別のアニメーションにしている（FX_MAP）
+   - ひっさつわざ・とくべつわざは、タイプごとの形の中から わざ名で決まった1つをえらび、モンスターの色をつける
+   - 相手のこうげきでも、相手が出したわざのエフェクトを出す
+   - こうかばつぐん／きゅうしょ（big）は、つぶを多く大きくして画面をゆらす */
 function fxPos(el, fd){ const a=el.getBoundingClientRect(), b=fd.getBoundingClientRect(); return {x:a.left-b.left+a.width/2, y:a.top-b.top+a.height/2, w:a.width}; }
-function moveFX(type, from="me", big=false){
+const FX_MAP = {
+  tackle:["dash",{}],
+  mizu1:["jet",{c1:"#8fd3ff",c2:"#2f8fe0",w:12}], mizu2:["whirl",{c1:"#59b4ff",c2:"#bfe6ff",heal:1}], mizu3:["jet",{c1:"#bfe6ff",c2:"#1f6fd6",w:30,splash:1}], mizu4:["bubbles",{c:"#bfe6ff"}],
+  hono1:["embers",{}], hono2:["bite",{c1:"#ff7a2f",c2:"#ffd23f"}], hono3:["daimonji",{}], hono4:["orbit",{shape:"flame"}],
+  kusa1:["leaves",{c1:"#7ccf5a",c2:"#a6e36f"}], kusa2:["seeds",{heal:1}], kusa3:["charge",{c1:"#fff6a8",c2:"#9fe06a",w:34}], kusa4:["powder",{c:"#b06ad6"}],
+  iwa1:["rockfall",{}], iwa2:["shield",{shape:"rock",c:"#a68a64"}], iwa3:["spikes",{c:"#9c8466"}], iwa4:["shield",{shape:"steel",c:"#9aa7b8"}],
+  denki1:["zap",{}], denki2:["rings",{c:"#ffe14a",from:1}], denki3:["bolt",{n:3}], denki4:["waves",{c:"#ffe14a"}],
+  koori1:["shards",{}], koori2:["shield",{shape:"ice",c:"#bfe9ff"}], koori3:["blizzard",{}], koori4:["swirl",{c1:"#bfe9ff",c2:"#ffffff"}],
+  kaze1:["swirl",{c1:"#9fe0c9",c2:"#e6fff6"}], kaze2:["tailwind",{heal:1}], kaze3:["tornado",{}], kaze4:["minitwist",{}],
+  hikari1:["flash",{}], hikari2:["pillar",{heal:1}], hikari3:["prism",{}], hikari4:["hypno",{}]
+};
+const FX_BY_TYPE = {mizu:["jet","whirl","bubbles","wave"], hono:["fireball","embers","bite","pillarfire","orbit"], kusa:["leaves","seeds","petals","vines"], denki:["bolt","zap","rings","ball"],
+  iwa:["rockfall","spikes","boulder"], kaze:["swirl","tornado","minitwist","slash"], koori:["shards","blizzard","icepillar"], hikari:["prism","stars","orb"]};
+const fxHash = s => { let h=7; for(const ch of String(s)) h=(h*31+ch.charCodeAt(0))>>>0; return h; };
+function moveFX(k, from="me", big=false, atkId=null){
   try{
     const fd=document.getElementById("field"), me=document.getElementById("meMon"), wd=document.getElementById("wildMon"); if(!fd||!me||!wd) return 0;
-    const A=fxPos(from==="me"?me:wd, fd), T=fxPos(from==="me"?wd:me, fd);
+    const self=from==="me"?me:wd, A=fxPos(self, fd), T=fxPos(from==="me"?wd:me, fd);
     const lay=document.createElement("div"); lay.className="fxlay"; fd.appendChild(lay);
-    const W=fd.clientWidth, H=fd.clientHeight;
+    const W=fd.clientWidth, H=fd.clientHeight, N=big?1.6:1, rnd=(a,b)=>a+Math.random()*(b-a);
+    let kind, P={};
+    const typ = (MOVES[k] && atkId) ? (moveType(atkId,k) || (SP[atkId]||{}).type) : (MOVES[k]?MOVES[k].t:k);
+    if(FX_MAP[k]) [kind,P]=FX_MAP[k];
+    else { const L=FX_BY_TYPE[typ]; kind = L ? L[fxHash(k)%L.length] : "dash"; const col=(SP[atkId]||{}).color; P={tint:col, c1:col, c2:(SP[atkId]||{}).accent}; }
     const svg=(w,h,inner)=>`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="overflow:visible">${inner}</svg>`;
     const put=(html,x,y,w,h)=>{ const e=document.createElement("div"); e.className="fxp"; e.style.left=(x-w/2)+"px"; e.style.top=(y-h/2)+"px"; e.style.width=w+"px"; e.style.height=h+"px"; e.innerHTML=html; lay.appendChild(e); return e; };
-    const fly=(e,from,to,dur,delay=0,extra={})=>e.animate([{transform:`translate(0,0) rotate(0deg) scale(${extra.s0||1})`,opacity:1},
-      {transform:`translate(${(to.x-from.x)*.5}px,${(to.y-from.y)*.5-(extra.arc||0)}px) rotate(${(extra.rot||0)/2}deg) scale(${extra.s1||1})`,opacity:1,offset:.5},
-      {transform:`translate(${to.x-from.x}px,${to.y-from.y}px) rotate(${extra.rot||0}deg) scale(${extra.s1||1})`,opacity:extra.fade?0:1}],{duration:dur,delay,easing:"ease-in",fill:"both"});
-    const burst=(html,x,y,size,dur,delay)=>{ const e=put(html,x,y,size,size); e.animate([{transform:"scale(.2)",opacity:0},{transform:"scale(1)",opacity:1,offset:.35},{transform:"scale(1.35)",opacity:0}],{duration:dur,delay,fill:"both"}); };
-    const rnd=(a,b)=>a+Math.random()*(b-a), N=big?1.6:1; let end=600;
-    const t=type||"none";
-    if(t==="mizu"){
-      const drop=c=>svg(18,24,`<path d="M9 1 C9 1 2 11 2 16 a7 7 0 0 0 14 0 C16 11 9 1 9 1Z" fill="${c}" stroke="#1f5fa8" stroke-width="1.5"/><ellipse cx="6.5" cy="15" rx="2" ry="3" fill="#fff" opacity=".7"/>`);
-      for(let i=0;i<8*N;i++){ const e=put(drop(i%2?"#59b4ff":"#8fd3ff"),A.x+rnd(-10,10),A.y+rnd(-10,10),18,24); fly(e,A,{x:T.x+rnd(-22,22),y:T.y+rnd(-18,18)},420,i*35,{arc:rnd(20,50),rot:rnd(-40,40),fade:true}); }
-      burst(svg(120,120,`<circle cx="60" cy="60" r="40" fill="none" stroke="#59b4ff" stroke-width="6"/><circle cx="60" cy="60" r="26" fill="none" stroke="#bfe6ff" stroke-width="4"/>${[0,1,2,3,4,5,6,7].map(k=>`<circle cx="${60+52*Math.cos(k*.785)}" cy="${60+52*Math.sin(k*.785)}" r="5" fill="#8fd3ff"/>`).join("")}`),T.x,T.y,110*N,450,420); end=900;
-    }else if(t==="hono"){
-      const ball=svg(60,60,`<defs><radialGradient id="fxf${++PUID}"><stop offset="0" stop-color="#fff6b0"/><stop offset=".45" stop-color="#ffb02f"/><stop offset="1" stop-color="#ff4a1c" stop-opacity="0"/></radialGradient></defs><circle cx="30" cy="30" r="28" fill="url(#fxf${PUID})"/>`);
-      const e=put(ball,A.x,A.y,60*N,60*N); fly(e,A,T,420,0,{s0:.5,s1:1.2});
-      for(let i=0;i<6*N;i++){ const s=put(svg(16,16,`<circle cx="8" cy="8" r="6" fill="#ffb02f" opacity=".8"/>`),A.x,A.y,16,16); fly(s,A,{x:T.x+rnd(-30,30),y:T.y+rnd(-30,30)},460,40+i*30,{fade:true,s1:.3}); }
-      const fl=svg(40,60,`<path d="M20 58 C4 50 6 30 14 18 C14 28 20 30 20 30 C18 18 24 8 28 2 C30 16 40 24 36 42 C34 52 28 58 20 58Z" fill="#ff7a2f" stroke="#c43b12" stroke-width="2"/><path d="M20 56 C12 50 14 40 18 34 C20 42 26 42 26 48 C26 54 22 56 20 56Z" fill="#ffd23f"/>`);
-      for(let i=0;i<5*N;i++){ const e2=put(fl,T.x+rnd(-40,40),T.y+rnd(-10,25),40,60); e2.animate([{transform:"translateY(20px) scaleY(.3)",opacity:0},{transform:"translateY(0) scaleY(1.1)",opacity:1,offset:.4},{transform:"translateY(-25px) scaleY(.8)",opacity:0}],{duration:600,delay:400+i*50,fill:"both"}); }
-      end=1000;
-    }else if(t==="kusa"){
-      const leaf=c=>svg(26,16,`<path d="M1 8 C6 0 20 0 25 8 C20 16 6 16 1 8Z" fill="${c}" stroke="#2f6f2a" stroke-width="1.5"/><path d="M2 8 L24 8" stroke="#2f6f2a" stroke-width="1"/>`);
-      for(let i=0;i<10*N;i++){ const e=put(leaf(i%2?"#7ccf5a":"#a6e36f"),A.x,A.y+rnd(-15,15),26,16); fly(e,A,{x:T.x+rnd(-25,25),y:T.y+rnd(-25,25)},520,i*40,{arc:rnd(-40,40),rot:rnd(360,900),fade:true}); }
-      end=950;
-    }else if(t==="denki"){
-      const bolt=svg(60,140,`<path d="M34 2 L10 70 L28 70 L18 138 L52 52 L32 52 L46 2Z" fill="#ffe14a" stroke="#c99a00" stroke-width="3" stroke-linejoin="round"/>`);
-      for(let i=0;i<(big?3:2);i++){ const e=put(bolt,T.x+rnd(-15,15),T.y-60,50,120); e.animate([{opacity:0},{opacity:1,offset:.1},{opacity:.2,offset:.3},{opacity:1,offset:.5},{opacity:0}],{duration:380,delay:i*170,fill:"both"}); }
-      const fl=put("",W/2,H/2,W,H); fl.style.background="#fff7a8"; fl.animate([{opacity:0},{opacity:.55,offset:.15},{opacity:0}],{duration:320,delay:60,fill:"both"});
-      for(let i=0;i<8*N;i++){ const s=put(svg(14,14,`<path d="M7 0 L9 5 L14 7 L9 9 L7 14 L5 9 L0 7 L5 5Z" fill="#ffe14a"/>`),T.x,T.y,14,14); fly(s,T,{x:T.x+rnd(-60,60),y:T.y+rnd(-50,50)},380,150+i*20,{fade:true}); }
-      end=750;
-    }else if(t==="iwa"){
-      const rock=c=>svg(40,36,`<path d="M4 22 L10 6 L26 2 L38 14 L34 32 L14 34Z" fill="${c}" stroke="#4b3b2a" stroke-width="2.5" stroke-linejoin="round"/><path d="M10 10 L20 14 L26 6" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none"/>`);
-      for(let i=0;i<4*N;i++){ const x=T.x+rnd(-35,35), e=put(rock(i%2?"#a68a64":"#8c7356"),x,-30,34+rnd(0,14),32+rnd(0,12)); e.animate([{transform:"translateY(0) rotate(0deg)"},{transform:`translateY(${T.y+20+rnd(-10,15)}px) rotate(${rnd(-90,90)}deg)`}],{duration:380,delay:i*110,easing:"cubic-bezier(.55,0,1,.45)",fill:"both"}); }
-      for(let i=0;i<6;i++){ const d=put(svg(20,20,`<circle cx="10" cy="10" r="8" fill="#c9b48e" opacity=".7"/>`),T.x+rnd(-30,30),T.y+30,20,20); d.animate([{transform:"scale(.3)",opacity:0},{transform:`translate(${rnd(-40,40)}px,${rnd(-20,0)}px) scale(1.6)`,opacity:.8,offset:.4},{transform:`translate(${rnd(-60,60)}px,${rnd(-30,-10)}px) scale(2.2)`,opacity:0}],{duration:600,delay:450+i*40,fill:"both"}); }
-      end=1000;
-    }else if(t==="kaze"){
-      const arc=svg(50,50,`<path d="M8 40 C2 22 18 6 34 10 C46 14 46 30 34 32 C26 34 22 26 28 22" fill="none" stroke="#9fe0c9" stroke-width="5" stroke-linecap="round"/><path d="M12 44 C30 46 44 36 46 24" fill="none" stroke="#e6fff6" stroke-width="3" stroke-linecap="round"/>`);
-      for(let i=0;i<6*N;i++){ const e=put(arc,A.x,A.y+rnd(-20,20),46,46); fly(e,A,{x:T.x+rnd(-20,20),y:T.y+rnd(-25,25)},480,i*55,{rot:rnd(540,900),s0:.6,s1:1.3,fade:true}); }
-      end=900;
-    }else if(t==="koori"){
-      const shard=svg(14,40,`<path d="M7 0 L13 30 L7 40 L1 30Z" fill="#cdefff" stroke="#3b8fc4" stroke-width="1.5"/><path d="M7 4 L7 34" stroke="#fff" stroke-width="1.5"/>`);
-      for(let i=0;i<7*N;i++){ const to={x:T.x+rnd(-25,25),y:T.y+rnd(-20,20)}, ang=Math.atan2(to.y-A.y,to.x-A.x)*180/Math.PI+90; const e=put(`<div style="width:100%;height:100%;rotate:${ang}deg">${shard}</div>`,A.x,A.y,14,40); fly(e,A,to,360,i*45,{}); }
-      burst(svg(120,120,`${[0,1,2,3,4,5].map(k=>`<path d="M60 60 L${60+50*Math.cos(k*1.047)} ${60+50*Math.sin(k*1.047)}" stroke="#bfe9ff" stroke-width="6" stroke-linecap="round"/>`).join("")}<circle cx="60" cy="60" r="16" fill="#e8f8ff" stroke="#3b8fc4" stroke-width="3"/>`),T.x,T.y,110*N,550,380);
-      end=950;
-    }else if(t==="hikari"){
-      const len=Math.hypot(T.x-A.x,T.y-A.y), ang=Math.atan2(T.y-A.y,T.x-A.x)*180/Math.PI;
-      const bm=document.createElement("div"); bm.className="fxp fxbeam"; bm.style.left=A.x+"px"; bm.style.top=(A.y-9*N)+"px"; bm.style.width=len+"px"; bm.style.height=(18*N)+"px"; bm.style.transformOrigin="0 50%"; bm.style.rotate=ang+"deg"; lay.appendChild(bm);
-      bm.animate([{transform:"scaleX(0)",opacity:1},{transform:"scaleX(1)",opacity:1,offset:.45},{transform:"scaleX(1)",opacity:0}],{duration:650,fill:"both"});
-      for(let i=0;i<8*N;i++){ const s=put(svg(18,18,`<path d="M9 0 L11 7 L18 9 L11 11 L9 18 L7 11 L0 9 L7 7Z" fill="#fff6a8" stroke="#e0b400" stroke-width="1"/>`),T.x,T.y,18,18); fly(s,T,{x:T.x+rnd(-55,55),y:T.y+rnd(-45,45)},450,280+i*25,{rot:180,fade:true}); }
-      end=950;
-    }else{
-      burst(svg(80,80,`<path d="M40 2 L48 30 L78 28 L54 46 L66 76 L40 58 L14 76 L26 46 L2 28 L32 30Z" fill="#fff3b0" stroke="#24324a" stroke-width="3" stroke-linejoin="round"/>`),T.x,T.y,80*N,420,250); end=700;
+    const fly=(e,p0,p1,dur,delay=0,x={})=>e.animate([{transform:`translate(0,0) rotate(0deg) scale(${x.s0||1})`,opacity:x.o0??1},
+      {transform:`translate(${(p1.x-p0.x)*.5}px,${(p1.y-p0.y)*.5-(x.arc||0)}px) rotate(${(x.rot||0)/2}deg) scale(${((x.s0||1)+(x.s1||1))/2})`,opacity:1,offset:.5},
+      {transform:`translate(${p1.x-p0.x}px,${p1.y-p0.y}px) rotate(${x.rot||0}deg) scale(${x.s1||1})`,opacity:x.fade?0:1}],{duration:dur,delay,easing:x.ease||"ease-in",fill:"both"});
+    const pop=(e,dur,delay,x={})=>e.animate([{transform:`scale(${x.a||.2}) rotate(0deg)`,opacity:0},{transform:`scale(1) rotate(${(x.rot||0)/2}deg)`,opacity:1,offset:.35},{transform:`scale(${x.b||1.35}) rotate(${x.rot||0}deg)`,opacity:0}],{duration:dur,delay,fill:"both"});
+    const beam=(c1,c2,w,dur,delay=0,rainbow=false)=>{ const len=Math.hypot(T.x-A.x,T.y-A.y), ang=Math.atan2(T.y-A.y,T.x-A.x)*180/Math.PI;
+      const b=document.createElement("div"); b.className="fxp"; Object.assign(b.style,{left:A.x+"px",top:(A.y-w/2)+"px",width:len+"px",height:w+"px",transformOrigin:"0 50%",rotate:ang+"deg",borderRadius:"99px",
+        background: rainbow?"linear-gradient(180deg,#ff5a5a,#ffb02f,#ffe14a,#7ccf5a,#59b4ff,#9a6aff)":`linear-gradient(180deg,${c1}00 0,${c1} 25%,${c2} 50%,${c1} 75%,${c1}00 100%)`, boxShadow:`0 0 16px ${c1}`}); lay.appendChild(b);
+      b.animate([{transform:"scaleX(0)",opacity:1},{transform:"scaleX(1)",opacity:1,offset:.4},{transform:"scaleX(1) scaleY(1.3)",opacity:.9,offset:.75},{transform:"scaleX(1) scaleY(.2)",opacity:0}],{duration:dur,delay,fill:"both"}); };
+    const star=(c,s=18)=>svg(s,s,`<path d="M${s/2} 0 L${s*.6} ${s*.4} L${s} ${s/2} L${s*.6} ${s*.6} L${s/2} ${s} L${s*.4} ${s*.6} L0 ${s/2} L${s*.4} ${s*.4}Z" fill="${c}" stroke="#24324a" stroke-width="1"/>`);
+    const sparkle=(p,c,n,delay,spread=55)=>{ for(let i=0;i<n;i++){ const s=put(star(c),p.x,p.y,16,16); fly(s,p,{x:p.x+rnd(-spread,spread),y:p.y+rnd(-spread*.8,spread*.8)},420,delay+i*25,{rot:180,fade:true}); } };
+    const ring=(p,c,size,dur,delay,sw=6)=>{ const e=put(svg(100,100,`<circle cx="50" cy="50" r="42" fill="none" stroke="${c}" stroke-width="${sw}"/>`),p.x,p.y,size,size); pop(e,dur,delay,{a:.1,b:1.4}); };
+    const healFx=(delay)=>{ for(let i=0;i<6;i++){ const e=put(svg(16,16,`<path d="M6 0h4v6h6v4h-6v6H6v-6H0V6h6z" fill="#7ce08a" stroke="#2f8f3a" stroke-width="1"/>`),A.x+rnd(-30,30),A.y+rnd(0,25),16,16); e.animate([{transform:"translateY(0)",opacity:0},{transform:"translateY(-20px)",opacity:1,offset:.3},{transform:"translateY(-55px)",opacity:0}],{duration:700,delay:delay+i*70,fill:"both"}); } };
+    const hitStar=(delay,c="#fff3b0",s=70)=>{ const e=put(svg(80,80,`<path d="M40 2 L48 30 L78 28 L54 46 L66 76 L40 58 L14 76 L26 46 L2 28 L32 30Z" fill="${c}" stroke="#24324a" stroke-width="3" stroke-linejoin="round"/>`),T.x,T.y,s*N,s*N); pop(e,380,delay); };
+    const dropSVG=c=>svg(18,24,`<path d="M9 1 C9 1 2 11 2 16 a7 7 0 0 0 14 0 C16 11 9 1 9 1Z" fill="${c}" stroke="#1f5fa8" stroke-width="1.5"/><ellipse cx="6.5" cy="15" rx="2" ry="3" fill="#fff" opacity=".7"/>`);
+    const flameSVG=(c1="#ff7a2f",c2="#ffd23f")=>svg(40,60,`<path d="M20 58 C4 50 6 30 14 18 C14 28 20 30 20 30 C18 18 24 8 28 2 C30 16 40 24 36 42 C34 52 28 58 20 58Z" fill="${c1}" stroke="#c43b12" stroke-width="2"/><path d="M20 56 C12 50 14 40 18 34 C20 42 26 42 26 48 C26 54 22 56 20 56Z" fill="${c2}"/>`);
+    const leafSVG=c=>svg(26,16,`<path d="M1 8 C6 0 20 0 25 8 C20 16 6 16 1 8Z" fill="${c}" stroke="#2f6f2a" stroke-width="1.5"/><path d="M2 8 L24 8" stroke="#2f6f2a" stroke-width="1"/>`);
+    const rockSVG=c=>svg(40,36,`<path d="M4 22 L10 6 L26 2 L38 14 L34 32 L14 34Z" fill="${c}" stroke="#4b3b2a" stroke-width="2.5" stroke-linejoin="round"/><path d="M10 10 L20 14 L26 6" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none"/>`);
+    const flakeSVG=c=>svg(20,20,`${[0,1,2].map(i=>`<path d="M10 1 L10 19" transform="rotate(${i*60} 10 10)" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>`).join("")}<circle cx="10" cy="10" r="2.5" fill="#fff"/>`);
+    const swirlSVG=(c1,c2)=>svg(50,50,`<path d="M8 40 C2 22 18 6 34 10 C46 14 46 30 34 32 C26 34 22 26 28 22" fill="none" stroke="${c1}" stroke-width="5" stroke-linecap="round"/><path d="M12 44 C30 46 44 36 46 24" fill="none" stroke="${c2}" stroke-width="3" stroke-linecap="round"/>`);
+    const boltSVG=svg(60,140,`<path d="M34 2 L10 70 L28 70 L18 138 L52 52 L32 52 L46 2Z" fill="#ffe14a" stroke="#c99a00" stroke-width="3" stroke-linejoin="round"/>`);
+    const screen=(c,o,dur,delay)=>{ const f=put("",W/2,H/2,W,H); f.style.background=c; f.animate([{opacity:0},{opacity:o,offset:.2},{opacity:0}],{duration:dur,delay,fill:"both"}); };
+    let end=800;
+    switch(kind){
+      case "dash": { for(let i=0;i<5;i++){ const y=A.y+rnd(-25,25), e=put(svg(60,6,`<rect width="60" height="4" rx="2" fill="#fff" opacity=".9"/>`),A.x-20,y,60,6); e.animate([{transform:"translateX(0)",opacity:0},{transform:`translateX(${(T.x-A.x)*.4}px)`,opacity:1,offset:.4},{transform:`translateX(${(T.x-A.x)*.8}px)`,opacity:0}],{duration:320,delay:i*30,fill:"both"}); } hitStar(300); end=700; break; }
+      case "jet": { beam(P.c1||"#8fd3ff",P.c2||"#2f8fe0",(P.w||14)*N,620); for(let i=0;i<(P.splash?10:6)*N;i++){ const d=put(dropSVG(i%2?"#59b4ff":"#bfe6ff"),T.x,T.y,14,19); fly(d,T,{x:T.x+rnd(-60,60),y:T.y+rnd(-50,20)},420,260+i*20,{arc:30,fade:true}); } if(P.splash) ring(T,"#59b4ff",130*N,500,260); end=900; break; }
+      case "whirl": { for(let r=0;r<3;r++){ const e=put(svg(100,100,`<path d="M50 50 m-40 0 a40 40 0 1 1 40 40 a30 30 0 1 1 -30 -30 a20 20 0 1 1 20 20" fill="none" stroke="${r%2?P.c2:P.c1}" stroke-width="7" stroke-linecap="round"/>`),T.x,T.y,(110-r*20)*N,(110-r*20)*N); e.animate([{transform:"rotate(0) scale(.3)",opacity:0},{transform:"rotate(360deg) scale(1)",opacity:1,offset:.4},{transform:"rotate(900deg) scale(.7)",opacity:0}],{duration:900,delay:r*80,fill:"both"}); } if(P.heal) healFx(500); end=1100; break; }
+      case "bubbles": { for(let i=0;i<8*N;i++){ const s=rnd(14,28), b=put(svg(30,30,`<circle cx="15" cy="15" r="13" fill="${P.c||'#bfe6ff'}" fill-opacity=".35" stroke="#59b4ff" stroke-width="2"/><ellipse cx="10" cy="10" rx="4" ry="3" fill="#fff" opacity=".8"/>`),A.x+rnd(-15,15),A.y+rnd(-10,10),s,s); fly(b,A,{x:T.x+rnd(-30,30),y:T.y+rnd(-30,20)},800,i*60,{arc:rnd(30,70),ease:"ease-out",s1:1.4,fade:true}); } end=1300; break; }
+      case "wave": { const e=put(svg(200,60,`<path d="M0 60 C20 20 40 20 60 40 C80 60 100 10 130 10 C160 10 170 40 200 30 L200 60Z" fill="${P.c1||'#59b4ff'}" stroke="#1f5fa8" stroke-width="3"/><path d="M60 40 C80 60 100 10 130 10" fill="none" stroke="#fff" stroke-width="3" opacity=".7"/>`),A.x,T.y+10,200*N,60*N); fly(e,{x:A.x,y:T.y},{x:T.x,y:T.y},600,0,{ease:"ease-out",fade:true}); end=900; break; }
+      case "fireball": { const bl=svg(60,60,`<defs><radialGradient id="fxf${++PUID}"><stop offset="0" stop-color="#fff6b0"/><stop offset=".45" stop-color="${P.c1||'#ffb02f'}"/><stop offset="1" stop-color="#ff4a1c" stop-opacity="0"/></radialGradient></defs><circle cx="30" cy="30" r="28" fill="url(#fxf${PUID})"/>`); fly(put(bl,A.x,A.y,60*N,60*N),A,T,420,0,{s0:.5,s1:1.2}); for(let i=0;i<4*N;i++){ const e2=put(flameSVG(),T.x+rnd(-35,35),T.y+rnd(-10,20),36,54); pop(e2,520,400+i*50,{a:.3,b:1.1}); } end=1000; break; }
+      case "embers": { for(let i=0;i<14*N;i++){ const s=rnd(8,16), e=put(svg(16,16,`<circle cx="8" cy="8" r="7" fill="${i%3?'#ffb02f':'#ff5a1c'}"/><circle cx="8" cy="8" r="3" fill="#fff6b0"/>`),A.x,A.y,s,s); fly(e,A,{x:T.x+rnd(-30,30),y:T.y+rnd(-25,25)},500,i*30,{arc:rnd(10,60),fade:true}); } end=950; break; }
+      case "bite": { const jaw=(flip)=>svg(100,50,`<path d="M5 ${flip?45:5} Q50 ${flip?-5:55} 95 ${flip?45:5}" fill="${P.c1||'#ff7a2f'}" stroke="#24324a" stroke-width="3"/>${[15,32,50,68,85].map(x=>`<path d="M${x-6} ${flip?40:10} L${x} ${flip?22:28} L${x+6} ${flip?40:10}Z" fill="#fff" stroke="#24324a" stroke-width="1.5"/>`).join("")}`);
+        const up=put(jaw(false),T.x,T.y-40,90*N,45*N), dn=put(jaw(true),T.x,T.y+40,90*N,45*N);
+        up.animate([{transform:"translateY(-20px)",opacity:0},{transform:"translateY(-10px)",opacity:1,offset:.3},{transform:"translateY(28px)",opacity:1,offset:.6},{transform:"translateY(28px)",opacity:0}],{duration:600,fill:"both"});
+        dn.animate([{transform:"translateY(20px)",opacity:0},{transform:"translateY(10px)",opacity:1,offset:.3},{transform:"translateY(-28px)",opacity:1,offset:.6},{transform:"translateY(-28px)",opacity:0}],{duration:600,fill:"both"});
+        for(let i=0;i<4;i++) pop(put(flameSVG(),T.x+rnd(-30,30),T.y+rnd(-15,15),30,45),500,350+i*40); end=950; break; }
+      case "daimonji": { fly(put(flameSVG(),A.x,A.y,40,60),A,T,380,0,{s0:.5,s1:1.4});
+        const pts=[[0,-1],[-1,-.15],[1,-.15],[-.7,1],[.7,1],[0,0]]; pts.forEach(([dx,dy],i)=>{ const e=put(flameSVG(),T.x+dx*45*N,T.y+dy*40*N,34*N,50*N); pop(e,700,380+i*40,{a:.2,b:1.15}); });
+        const lines=put(svg(120,110,`<path d="M60 5 L60 55 M15 35 L105 35 M60 55 L22 105 M60 55 L98 105" stroke="#ff7a2f" stroke-width="10" stroke-linecap="round" opacity=".85"/>`),T.x,T.y,110*N,100*N); pop(lines,700,380,{a:.6,b:1.1}); screen("#ffb02f",.25,400,400); end=1150; break; }
+      case "orbit": { const sh=()=>P.shape==="flame"?flameSVG():star("#fff3b0"); for(let i=0;i<6;i++){ const a0=i/6*Math.PI*2, e=put(sh(),A.x+Math.cos(a0)*45,A.y+Math.sin(a0)*35,26,38);
+          const kf=[]; for(let s=0;s<=8;s++){ const a=a0+s/8*Math.PI*2; kf.push({transform:`translate(${Math.cos(a)*45-Math.cos(a0)*45}px,${Math.sin(a)*35-Math.sin(a0)*35}px)`,opacity:1}); }
+          kf.push({transform:`translate(${T.x-A.x-Math.cos(a0)*45+rnd(-20,20)}px,${T.y-A.y-Math.sin(a0)*35+rnd(-20,20)}px)`,opacity:.2}); e.animate(kf,{duration:950,fill:"both"}); }
+        end=1150; break; }
+      case "pillarfire": { for(let i=0;i<6*N;i++){ const e=put(flameSVG(P.c1||"#ff7a2f",P.c2||"#ffd23f"),T.x+rnd(-45,45),T.y+30,34,70); e.animate([{transform:"translateY(30px) scaleY(.2)",opacity:0},{transform:"translateY(-10px) scaleY(1.4)",opacity:1,offset:.4},{transform:"translateY(-50px) scaleY(.8)",opacity:0}],{duration:700,delay:i*45,fill:"both"}); } end=950; break; }
+      case "leaves": case "petals": { const pet=kind==="petals"; for(let i=0;i<11*N;i++){ const e=put(pet?svg(18,18,`<ellipse cx="9" cy="9" rx="8" ry="5" fill="${i%2?'#ff9ec7':'#ffd1e3'}" stroke="#d65a8f" stroke-width="1"/>`):leafSVG(i%2?(P.c1||"#7ccf5a"):(P.c2||"#a6e36f")),A.x,A.y+rnd(-15,15),pet?18:26,pet?18:16); fly(e,A,{x:T.x+rnd(-25,25),y:T.y+rnd(-25,25)},pet?700:520,i*40,{arc:rnd(-50,50),rot:rnd(360,900),fade:true}); } end=1050; break; }
+      case "seeds": case "vines": { if(kind==="seeds") for(let i=0;i<3;i++){ const s=put(svg(14,18,`<ellipse cx="7" cy="9" rx="6" ry="8" fill="#a6743a" stroke="#5a3b18" stroke-width="1.5"/>`),A.x,A.y,14,18); fly(s,A,{x:T.x+(i-1)*20,y:T.y+20},420,i*60,{arc:60}); }
+        const vn=put(svg(140,120,`<path d="M10 110 C30 60 0 40 40 20 C70 5 90 40 70 60 C55 75 80 95 110 80 C130 70 130 40 115 30" fill="none" stroke="#3f9a3a" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" class="fxvine"/>${[[40,20],[70,60],[110,80]].map(([x,y])=>`<path d="M${x} ${y} c-10 -8 -18 -2 -16 6 c8 4 14 2 16 -6z" fill="#7ccf5a"/>`).join("")}`),T.x,T.y,130*N,110*N);
+        vn.animate([{opacity:0},{opacity:1,offset:.2},{opacity:1,offset:.8},{opacity:0}],{duration:900,delay:kind==="seeds"?380:0,fill:"both"}); const pth=vn.querySelector("path"); pth.animate([{strokeDashoffset:100},{strokeDashoffset:0}],{duration:500,delay:kind==="seeds"?380:0,fill:"both"});
+        if(P.heal) healFx(700); end=1300; break; }
+      case "charge": { const g=put(svg(80,80,`<circle cx="40" cy="40" r="36" fill="${P.c1||'#fff6a8'}" opacity=".7"/>`),A.x,A.y,70,70); g.animate([{transform:"scale(.2)",opacity:0},{transform:"scale(1.2)",opacity:.9,offset:.8},{transform:"scale(.5)",opacity:0}],{duration:450,fill:"both"});
+        for(let i=0;i<8;i++){ const a=i/8*Math.PI*2, s=put(star("#fff6a8",12),A.x+Math.cos(a)*60,A.y+Math.sin(a)*50,12,12); fly(s,{x:A.x+Math.cos(a)*60,y:A.y+Math.sin(a)*50},A,380,i*20,{fade:true}); }
+        beam(P.c1||"#fff6a8",P.c2||"#9fe06a",(P.w||30)*N,650,420); end=1150; break; }
+      case "powder": { for(let i=0;i<22*N;i++){ const s=rnd(5,12), e=put(svg(12,12,`<circle cx="6" cy="6" r="5" fill="${i%3?(P.c||'#b06ad6'):'#e0b3ff'}" opacity=".85"/>`),A.x,A.y,s,s); fly(e,A,{x:T.x+rnd(-45,45),y:T.y+rnd(-40,30)},700,i*18,{arc:rnd(0,40),ease:"ease-out",fade:true}); } end=1150; break; }
+      case "rockfall": case "boulder": { if(kind==="boulder"){ fly(put(rockSVG(P.c1||"#8c7356"),A.x,A.y,70*N,62*N),A,T,520,0,{arc:90,rot:300}); }
+        else for(let i=0;i<4*N;i++){ const x=T.x+rnd(-35,35), e=put(rockSVG(i%2?"#a68a64":"#8c7356"),x,-30,34+rnd(0,14),32+rnd(0,12)); e.animate([{transform:"translateY(0) rotate(0deg)"},{transform:`translateY(${T.y+20+rnd(-10,15)}px) rotate(${rnd(-90,90)}deg)`}],{duration:380,delay:i*110,easing:"cubic-bezier(.55,0,1,.45)",fill:"both"}); }
+        for(let i=0;i<6;i++){ const d=put(svg(20,20,`<circle cx="10" cy="10" r="8" fill="#c9b48e" opacity=".7"/>`),T.x+rnd(-30,30),T.y+30,20,20); d.animate([{transform:"scale(.3)",opacity:0},{transform:`translate(${rnd(-40,40)}px,${rnd(-20,0)}px) scale(1.6)`,opacity:.8,offset:.4},{transform:`translate(${rnd(-60,60)}px,${rnd(-30,-10)}px) scale(2.2)`,opacity:0}],{duration:600,delay:450+i*40,fill:"both"}); }
+        end=1000; break; }
+      case "spikes": { for(let i=0;i<5*N;i++){ const e=put(svg(30,80,`<path d="M15 0 L28 80 L2 80Z" fill="${P.c||'#9c8466'}" stroke="#4b3b2a" stroke-width="2.5" stroke-linejoin="round"/><path d="M15 6 L10 70" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>`),T.x+(i-2)*22,T.y+25,26,70+rnd(0,20)); e.animate([{transform:"translateY(70px) scaleY(.1)",opacity:0},{transform:"translateY(-8px) scaleY(1.1)",opacity:1,offset:.35},{transform:"translateY(0) scaleY(1)",opacity:1,offset:.75},{transform:"translateY(10px)",opacity:0}],{duration:800,delay:i*50,fill:"both"}); } end=1000; break; }
+      case "shield": { const shp=P.shape==="ice"?`<path d="M50 4 L92 28 L92 72 L50 96 L8 72 L8 28Z" fill="#dff4ff" fill-opacity=".6" stroke="#3b8fc4" stroke-width="5"/>`:P.shape==="steel"?`<path d="M50 4 L92 20 L86 70 L50 96 L14 70 L8 20Z" fill="#c9d3e0" fill-opacity=".75" stroke="#4b5a70" stroke-width="5"/><path d="M50 14 L50 86 M22 30 L78 30" stroke="#fff" stroke-width="4" opacity=".6"/>`:`<path d="M20 30 L40 8 L70 10 L92 36 L84 78 L50 94 L14 76Z" fill="${P.c||'#a68a64'}" fill-opacity=".8" stroke="#4b3b2a" stroke-width="5"/>`;
+        const e=put(svg(100,100,shp),A.x,A.y,110,110); e.animate([{transform:"scale(.3)",opacity:0},{transform:"scale(1.05)",opacity:1,offset:.3},{transform:"scale(1)",opacity:1,offset:.75},{transform:"scale(1.15)",opacity:0}],{duration:900,fill:"both"}); hitStar(650,"#fff3b0",50); end=1100; break; }
+      case "zap": { const pts=[]; for(let i=0;i<=8;i++){ const t2=i/8; pts.push(`${A.x+(T.x-A.x)*t2+(i%2?rnd(-14,14):0)},${A.y+(T.y-A.y)*t2+(i%2?rnd(-18,18):0)}`); }
+        const e=put(`<svg width="${W}" height="${H}" style="overflow:visible"><polyline points="${pts.join(" ")}" fill="none" stroke="#ffe14a" stroke-width="${6*N}" stroke-linejoin="round"/><polyline points="${pts.join(" ")}" fill="none" stroke="#fff" stroke-width="2"/></svg>`,W/2,H/2,W,H);
+        e.animate([{opacity:0},{opacity:1,offset:.1},{opacity:.2,offset:.35},{opacity:1,offset:.55},{opacity:0}],{duration:450,fill:"both"}); sparkle(T,"#ffe14a",6*N,250); end=800; break; }
+      case "rings": { const p=P.from?A:T; for(let i=0;i<4;i++) ring(p,P.c||"#ffe14a",(P.from?220:130)*N,520,i*110,5); sparkle(T,"#ffe14a",5,400); end=1000; break; }
+      case "bolt": { for(let i=0;i<(P.n||2)+(big?1:0);i++){ const e=put(boltSVG,T.x+rnd(-15,15),T.y-60,50,120); e.animate([{opacity:0},{opacity:1,offset:.1},{opacity:.2,offset:.3},{opacity:1,offset:.5},{opacity:0}],{duration:380,delay:i*170,fill:"both"}); }
+        screen("#fff7a8",.55,320,60); sparkle(T,"#ffe14a",8*N,150,60); end=900; break; }
+      case "waves": { for(let i=0;i<4;i++){ const e=put(svg(40,60,`<path d="M5 5 Q35 30 5 55" fill="none" stroke="${P.c||'#ffe14a'}" stroke-width="5" stroke-linecap="round"/>`),A.x,A.y,30,50); const ang=Math.atan2(T.y-A.y,T.x-A.x)*180/Math.PI; e.style.rotate=ang+"deg"; e.animate([{translate:"0 0",opacity:1},{translate:`${T.x-A.x}px ${T.y-A.y}px`,opacity:.3}],{duration:600,delay:i*110,fill:"both"}); }
+        const tint=put("",T.x,T.y,90,90); tint.style.borderRadius="50%"; tint.style.background="radial-gradient(#ffe14a99,#ffe14a00 70%)"; tint.animate([{opacity:0},{opacity:1,offset:.5},{opacity:0}],{duration:600,delay:500,fill:"both"}); end=1150; break; }
+      case "ball": { const b=put(svg(50,50,`<circle cx="25" cy="25" r="20" fill="#fff59a" stroke="#ffcc00" stroke-width="4"/><path d="M12 25 L20 18 L24 30 L30 16 L38 26" fill="none" stroke="#c99a00" stroke-width="3"/>`),A.x,A.y,46*N,46*N); fly(b,A,T,480,0,{arc:40,rot:540}); sparkle(T,"#ffe14a",8*N,450); end=950; break; }
+      case "shards": { for(let i=0;i<7*N;i++){ const to={x:T.x+rnd(-25,25),y:T.y+rnd(-20,20)}, ang=Math.atan2(to.y-A.y,to.x-A.x)*180/Math.PI+90; const e=put(`<div style="width:100%;height:100%;rotate:${ang}deg">${svg(14,40,`<path d="M7 0 L13 30 L7 40 L1 30Z" fill="#cdefff" stroke="#3b8fc4" stroke-width="1.5"/>`)}</div>`,A.x,A.y,14,40); fly(e,A,to,360,i*45,{}); }
+        pop(put(svg(120,120,`${[0,1,2,3,4,5].map(k2=>`<path d="M60 60 L${60+50*Math.cos(k2*1.047)} ${60+50*Math.sin(k2*1.047)}" stroke="#bfe9ff" stroke-width="6" stroke-linecap="round"/>`).join("")}<circle cx="60" cy="60" r="16" fill="#e8f8ff" stroke="#3b8fc4" stroke-width="3"/>`),T.x,T.y,110*N,110*N),550,380); end=950; break; }
+      case "blizzard": { screen("#dff4ff",.45,900,0); for(let i=0;i<26*N;i++){ const y=rnd(0,H), s=rnd(10,20), e=put(flakeSVG(i%2?"#ffffff":"#bfe9ff"),-20,y,s,s); e.animate([{transform:"translate(0,0) rotate(0)",opacity:0},{transform:`translate(${W*.5}px,${rnd(-20,20)}px) rotate(180deg)`,opacity:1,offset:.3},{transform:`translate(${W+40}px,${rnd(-30,40)}px) rotate(400deg)`,opacity:0}],{duration:800,delay:rnd(0,350),fill:"both"}); } end=1200; break; }
+      case "icepillar": { const e=put(svg(100,110,`<path d="M20 108 L28 20 L50 2 L72 20 L80 108Z" fill="#dff4ff" fill-opacity=".7" stroke="#3b8fc4" stroke-width="4" stroke-linejoin="round"/><path d="M38 100 L42 26 M60 100 L58 30" stroke="#fff" stroke-width="4" opacity=".8"/>`),T.x,T.y,100*N,110*N); e.animate([{transform:"translateY(60px) scaleY(.1)",opacity:0},{transform:"translateY(0) scaleY(1)",opacity:1,offset:.35},{transform:"scale(1)",opacity:1,offset:.75},{transform:"scale(1.2)",opacity:0}],{duration:900,fill:"both"}); end=1050; break; }
+      case "swirl": { for(let i=0;i<6*N;i++){ const e=put(swirlSVG(P.c1||"#9fe0c9",P.c2||"#e6fff6"),A.x,A.y+rnd(-20,20),46,46); fly(e,A,{x:T.x+rnd(-20,20),y:T.y+rnd(-25,25)},480,i*55,{rot:rnd(540,900),s0:.6,s1:1.3,fade:true}); } end=900; break; }
+      case "tailwind": { for(let i=0;i<7;i++){ const y=A.y+rnd(-40,40), e=put(svg(80,8,`<rect width="80" height="5" rx="3" fill="#e6fff6" stroke="#9fe0c9"/>`),A.x-60,y,80,8); e.animate([{transform:"translateX(0)",opacity:0},{transform:`translateX(${W*.4}px)`,opacity:1,offset:.5},{transform:`translateX(${W*.8}px)`,opacity:0}],{duration:600,delay:i*50,fill:"both"}); } hitStar(450,"#e6fff6",55); if(P.heal) healFx(300); end=1000; break; }
+      case "tornado": { const tw=put(svg(80,130,`${[0,1,2,3,4,5].map(i=>`<ellipse cx="40" cy="${10+i*22}" rx="${36-i*5}" ry="7" fill="none" stroke="${i%2?'#9fe0c9':'#e6fff6'}" stroke-width="5"/>`).join("")}`),T.x,T.y-10,80*N,130*N);
+        tw.animate([{transform:"scaleX(.2) skewX(0deg)",opacity:0},{transform:"scaleX(1) skewX(8deg)",opacity:1,offset:.25},{transform:"scaleX(1.1) skewX(-8deg)",opacity:1,offset:.6},{transform:"scaleX(1.3) skewX(6deg)",opacity:0}],{duration:1000,fill:"both"});
+        for(let i=0;i<8;i++){ const l=put(leafSVG("#a6e36f"),T.x+rnd(-30,30),T.y+30,18,12); l.animate([{transform:"translate(0,0) rotate(0)",opacity:0},{transform:`translate(${rnd(-40,40)}px,-90px) rotate(720deg)`,opacity:1,offset:.6},{transform:`translate(${rnd(-60,60)}px,-130px) rotate(1080deg)`,opacity:0}],{duration:900,delay:i*50,fill:"both"}); } end=1150; break; }
+      case "minitwist": { for(let i=0;i<3;i++){ const e=put(svg(40,60,`${[0,1,2,3].map(j=>`<ellipse cx="20" cy="${8+j*15}" rx="${17-j*3}" ry="5" fill="none" stroke="#9fe0c9" stroke-width="4"/>`).join("")}`),A.x,A.y+20,34,52); fly(e,A,{x:T.x+(i-1)*35,y:T.y+10},600,i*120,{arc:15,fade:true}); } end=1100; break; }
+      case "slash": { for(let i=0;i<3;i++){ const e=put(svg(100,100,`<path d="M10 85 Q50 50 90 10" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M14 82 Q50 52 86 14" fill="none" stroke="${P.c1||'#9fe0c9'}" stroke-width="3"/>`),T.x+(i-1)*18,T.y+(i-1)*6,90*N,90*N); e.animate([{clipPath:"inset(0 100% 0 0)",opacity:1},{clipPath:"inset(0 0 0 0)",opacity:1,offset:.5},{clipPath:"inset(0 0 0 0)",opacity:0}],{duration:420,delay:i*110,fill:"both"}); } end=850; break; }
+      case "flash": { screen("#ffffff",.85,500,0); sparkle(T,"#fff6a8",8,150,50); hitStar(200,"#fffbe0",60); end=800; break; }
+      case "pillar": { const p=put("",A.x,A.y-60,60,200); p.style.background="linear-gradient(90deg,#fff6a800,#fff6a8cc,#ffffff,#fff6a8cc,#fff6a800)"; p.animate([{transform:"scaleX(0)",opacity:0},{transform:"scaleX(1)",opacity:1,offset:.3},{transform:"scaleX(.6)",opacity:0}],{duration:800,fill:"both"}); if(P.heal) healFx(200); sparkle(T,"#fff6a8",5,500,40); end=1100; break; }
+      case "prism": { const pr=put(svg(40,40,`<path d="M20 2 L38 36 L2 36Z" fill="#e8f8ff" stroke="#24324a" stroke-width="2.5"/>`),A.x,A.y-10,34,34); pr.animate([{transform:"scale(.2)",opacity:0},{transform:"scale(1)",opacity:1,offset:.3},{transform:"scale(1)",opacity:0}],{duration:700,fill:"both"}); beam("#fff","#fff",(22)*N,700,180,true); sparkle(T,"#ffffff",7*N,450); end=1050; break; }
+      case "stars": { for(let i=0;i<10*N;i++){ const x=T.x+rnd(-60,60), e=put(star(i%2?"#fff6a8":"#ffe14a",20),x,-20,20,20); e.animate([{transform:"translateY(0) rotate(0)",opacity:1},{transform:`translateY(${T.y+rnd(-20,20)+20}px) rotate(360deg)`,opacity:1,offset:.85},{transform:`translateY(${T.y+30}px) scale(1.6)`,opacity:0}],{duration:600,delay:i*45,easing:"ease-in",fill:"both"}); } end=1100; break; }
+      case "orb": { const o=put(svg(60,60,`<defs><radialGradient id="fxo${++PUID}"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="${P.c1||'#fff6a8'}"/><stop offset="1" stop-color="#fff6a8" stop-opacity="0"/></radialGradient></defs><circle cx="30" cy="30" r="28" fill="url(#fxo${PUID})"/>`),A.x,A.y,50*N,50*N); fly(o,A,T,450,0,{arc:30,s1:1.4}); for(let i=0;i<3;i++) ring(T,"#fff6a8",140*N,500,420+i*90,4); end=1050; break; }
+      case "hypno": { for(let i=0;i<5;i++){ const e=put(svg(40,40,`<circle cx="20" cy="20" r="16" fill="none" stroke="${i%2?'#ff7ad9':'#9a6aff'}" stroke-width="5"/>`),A.x,A.y,30,30); fly(e,A,T,600,i*90,{s0:.4,s1:2.2,fade:true,ease:"linear"}); }
+        const sw=put(svg(100,100,`<path d="M50 50 m0 -4 a4 4 0 1 1 -4 4 a8 8 0 1 1 8 8 a12 12 0 1 1 -12 -12 a16 16 0 1 1 16 16 a20 20 0 1 1 -20 -20" fill="none" stroke="#9a6aff" stroke-width="4"/>`),T.x,T.y,90,90); sw.animate([{transform:"rotate(0)",opacity:0},{transform:"rotate(360deg)",opacity:1,offset:.5},{transform:"rotate(720deg)",opacity:0}],{duration:800,delay:500,fill:"both"}); end=1350; break; }
+      default: hitStar(250); end=700;
     }
+    if(P.tint && !FX_MAP[k]){ const g=put("",T.x,T.y,120,120); g.style.borderRadius="50%"; g.style.background=`radial-gradient(${P.tint}88, ${P.tint}00 70%)`; g.animate([{opacity:0},{opacity:1,offset:.5},{opacity:0}],{duration:500,delay:Math.max(0,end-650),fill:"both"}); }
     if(big) fd.animate([{transform:"translate(0,0)"},{transform:"translate(-6px,3px)"},{transform:"translate(6px,-3px)"},{transform:"translate(-4px,2px)"},{transform:"translate(0,0)"}],{duration:320,delay:Math.max(0,end-650)});
-    setTimeout(()=>lay.remove(), end+200);
+    setTimeout(()=>lay.remove(), end+250);
     return end;
   }catch(e){ return 0; }
 }
@@ -14119,7 +14178,7 @@ function doAttack(k){
   const M=MOVES[k], {m}=dmgOf(k), rl=dmgRoll(), d=Math.max(1, Math.round(dmgOf(k).d*rl.k)), weekUp = M.eff==="week" && SP[B.lead].day===new Date().getDay(); B.power=false;
   const w=B.wild, wm=document.getElementById("wildMon"), mm=document.getElementById("meMon");
   mm.classList.add("lunge");
-  moveFX(moveType(B.lead,k) || SP[B.lead].type, "me", m===2||rl.t==="crit");
+  const fxT = moveFX(k, "me", m===2||rl.t==="crit", B.lead);
   setTimeout(()=>{
     wm.classList.add("hit");
     const t=document.createElement("div"); t.className="dmg"+(m===2||rl.t==="crit"?" big":""); t.textContent=d; document.getElementById("field").appendChild(t);
@@ -14136,7 +14195,7 @@ function doAttack(k){
     else if(r<=.3) msg+=` よわっている！ フラスコのチャンス！`;
     setLog(msg);
     setTimeout(after, w.hp<=0?1300:1000);
-  },480);
+  }, Math.max(450, Math.min(900, (fxT||700)-300)));
 }
 function doBall(sup){
   lockActs();
@@ -14251,7 +14310,7 @@ function finishMix(win){
 }
 
 /* ---------- 新しい版のおしらせ（GitHub Pages 版のみ。version.json と比べる） ---------- */
-const APP_VER="20261210091005";
+const APP_VER="20261210091602";
 function checkUpdate(){
   if(APP_VER.startsWith("__") || !/^https?:/.test(location.protocol)) return;
   fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
