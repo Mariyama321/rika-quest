@@ -11192,7 +11192,7 @@ function wildLv(base, boss){ return enemyLv(base, boss).lv; }
 /* 強い相手ほど EXP が多い */
 const xp = n => Math.round(n*(1+((B&&B.wild)?B.wild.lv:1)/15));
 
-const APP_NO = "v93";
+const APP_NO = "v94";
 let save = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===2){ for(const [id,o] of Object.entries(s.owned)) if(o.form==null && SP[id]) o.form = formIdx(id,o.lv); if(!s.wrongEver) s.wrongEver=Object.fromEntries(Object.keys(s.wrong||{}).map(k=>[k,1])); cleanGone(s); return s; } }catch(e){}
@@ -12714,7 +12714,7 @@ const mixTime = q => { const qt=(q.q||"").length; let t=12+Math.min(15, qt/6);
   else if(q.type==="match"||q.type==="sort"||q.type==="order"||q.type==="all") t+=10;
   else if(Array.isArray(q.c) && q.c.join("").length>40) t+=4;
   if(q.table||q.bars||q.map||q.lever||q.band) t+=5;
-  return Math.round(t); };
+  return Math.round(t*1.6); }; /* v94: 「まだ早いらしいので少し余裕を持って」→ v92の時間を1.6倍 */
 function mixStop(){ if(B && B.tick){ clearInterval(B.tick); B.tick=null; } }
 /* タイムアタック・早押しのタイマー。時間切れは不正解 */
 function mixTimers(item, q){
@@ -14319,7 +14319,7 @@ function finishMix(win){
 }
 
 /* ---------- 新しい版のおしらせ（GitHub Pages 版のみ。version.json と比べる） ---------- */
-const APP_VER="20261213231702";
+const APP_VER="20261213233239";
 function checkUpdate(){
   if(APP_VER.startsWith("__") || !/^https?:/.test(location.protocol)) return;
   fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
