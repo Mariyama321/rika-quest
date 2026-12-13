@@ -11192,7 +11192,7 @@ function wildLv(base, boss){ return enemyLv(base, boss).lv; }
 /* 強い相手ほど EXP が多い */
 const xp = n => Math.round(n*(1+((B&&B.wild)?B.wild.lv:1)/15));
 
-const APP_NO = "v92";
+const APP_NO = "v93";
 let save = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===2){ for(const [id,o] of Object.entries(s.owned)) if(o.form==null && SP[id]) o.form = formIdx(id,o.lv); if(!s.wrongEver) s.wrongEver=Object.fromEntries(Object.keys(s.wrong||{}).map(k=>[k,1])); cleanGone(s); return s; } }catch(e){}
@@ -11833,6 +11833,7 @@ function showTabs(on){
 const app = document.getElementById("app");
 function home(){
   window.scrollTo(0,0);
+  if(typeof tnPending!=="undefined" && tnPending && !B) setTimeout(tnMaybe,0);
   if(!save.party.length) return showStarter();
   showTabs(true);
   if(tab==="party") return showParty();
@@ -14318,7 +14319,7 @@ function finishMix(win){
 }
 
 /* ---------- 新しい版のおしらせ（GitHub Pages 版のみ。version.json と比べる） ---------- */
-const APP_VER="20261213224626";
+const APP_VER="20261213231702";
 function checkUpdate(){
   if(APP_VER.startsWith("__") || !/^https?:/.test(location.protocol)) return;
   fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
@@ -14443,6 +14444,12 @@ function tnJudge(){
   document.getElementById("tanigo").onclick=()=>{ ov.remove(); document.body.style.overflow=""; TG=null; home(); };
 }
 
+/* v93: 「単位換算の問題が出てこないらしい」→ ページを開き直さずに、ホーム画面やタブから戻ってきたときにも出す。
+   5分以上ほかのアプリなどに行っていて戻ってきたら（またはページがキャッシュから戻ったら）3問。バトル中ならバトルが終わってホームにもどったときに出す */
+let tnHiddenAt=0, tnPending=false;
+function tnMaybe(){ if(TG || document.getElementById("taniov")) return; if(B){ tnPending=true; return; } tnPending=false; taniGate(); }
+document.addEventListener("visibilitychange",()=>{ if(document.hidden){ tnHiddenAt=Date.now(); return; } if(tnHiddenAt && Date.now()-tnHiddenAt>=5*60*1000) tnMaybe(); });
+window.addEventListener("pageshow",e=>{ if(e.persisted) tnMaybe(); });
 home();
 taniGate();
 </script>
