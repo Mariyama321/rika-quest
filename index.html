@@ -195,6 +195,14 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @keyframes wxaur{to{background-position:100% 0}}
 .wx-bloom{background-image:radial-gradient(ellipse 4px 2.5px,#ff9ec7 90%,transparent),radial-gradient(ellipse 3px 2px,#ffd1e3 90%,transparent);background-size:54px 50px,38px 34px;animation:wxbloom 3.5s linear infinite}
 @keyframes wxbloom{to{background-position:54px 100px,-38px 68px}}
+.mogicard{padding:10px 12px}.tc-b.mg{background:#fff7e0}
+.mgwrap{padding-bottom:40px}.mghd{display:flex;justify-content:space-between;align-items:center;font-size:17px;margin:6px 2px}
+.mgdots{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 10px}.mgdots button{width:30px;height:30px;border-radius:50%;border:2px solid #c9d6e6;background:#fff;font-weight:800;font-size:12px;color:inherit}.mgdots button.ans{background:#d9ecff;border-color:#59b4ff}.mgdots button.cur{border-color:#24324a;box-shadow:0 0 0 2px #ffd23f}
+.mgq{padding:12px 14px}.mgch{display:flex;flex-direction:column;gap:8px;margin-top:10px}.mgch button{display:flex;gap:8px;align-items:center;text-align:left;padding:10px 12px;border-radius:12px;border:2.5px solid #c9d6e6;background:#fff;font-size:15px;color:inherit}.mgch button.on{border-color:#2a5aa8;background:#e3f0ff;font-weight:800}
+.mgtile-ans{min-height:44px;border-bottom:3px solid #2a5aa8;background:#f2f7ff;border-radius:8px;padding:6px 10px;font-size:22px;margin:10px 0;letter-spacing:2px}.mgtiles{display:flex;flex-wrap:wrap;gap:6px}.mgtiles button{min-width:42px;height:42px;font-size:20px;font-weight:800;border-radius:10px;border:2px solid #c9d6e6;background:#fff;color:inherit}.mgtiles button:disabled{opacity:.3}.mgtiles button.bs{background:#ffe8e8}
+.mgnav{display:flex;gap:8px;margin-top:12px}.mgnav .btn{flex:1}.mgquit{margin-top:18px;width:100%;font-size:13px}
+.mgres{text-align:center;padding:14px}.mgscore{font-size:34px}.mgrw{background:#fff7e0;border:2px solid #ffd23f;border-radius:12px;padding:8px;margin:8px 0;font-size:14px}.mgbtns{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.mgw{padding:10px 12px;margin-top:8px}.mgmine{color:var(--bad);font-size:14px;margin:6px 0 2px}.mgright{color:var(--good);font-size:15px;margin:2px 0}
 .abcapbox{display:flex;flex-direction:column;gap:6px;padding:8px;border:2px solid #c9bdf5;border-radius:12px;background:#f7f4ff;grid-column:1/-1}.abcapbox select{font-size:15px;padding:6px;border-radius:8px}.abcapbox small{font-size:12px;color:var(--muted)}
 .abline{font-size:12px;margin:4px 0;padding:4px 8px;border-radius:8px;background:#f3f0ff;border:1.5px solid #c9bdf5}
 .fxlay{position:absolute;inset:0;pointer-events:none;z-index:6}.fxp{position:absolute;pointer-events:none}.fxp svg{display:block;width:100%;height:100%}.fxbeam{border-radius:99px;background:linear-gradient(180deg,rgba(255,246,168,0) 0,#fff6a8 30%,#fff 50%,#fff6a8 70%,rgba(255,246,168,0) 100%);box-shadow:0 0 18px #ffe14a}
@@ -11212,7 +11220,7 @@ function wildLv(base, boss){ return enemyLv(base, boss).lv; }
 /* 強い相手ほど EXP が多い */
 const xp = n => Math.round(n*(1+((B&&B.wild)?B.wild.lv:1)/15));
 
-const APP_NO = "v97";
+const APP_NO = "v98";
 let save = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===2){ for(const [id,o] of Object.entries(s.owned)) if(o.form==null && SP[id]) o.form = formIdx(id,o.lv); if(!s.wrongEver) s.wrongEver=Object.fromEntries(Object.keys(s.wrong||{}).map(k=>[k,1])); cleanGone(s); return s; } }catch(e){}
@@ -11891,7 +11899,7 @@ function showMap(){
   h += '<!--BKTOP-->';
   const rg = grantRares(), mg = grantMegas(), ug = grantUR(), umg = grantUMegas(); if(rg.length||mg.length||ug.length||umg.length) h += `<div class="gets">${umg.map(umegaCard).join("")}${ug.map(urCard).join("")}${mg.map(megaCard).join("")}${rg.map(rareCard).join("")}</div>`;
   { const rc=rewardCards(); if(rc) h += `<div class="gets">${rc}</div>`; }
-  h += (testOn()? testCardHTML() + kokugoCardHTML() + ybCardHTML() : ybCardHTML() + kokugoCardHTML() + testCardHTML()) + weekNote() + dayNote();
+  h += (testOn()? mogiCardHTML() + testCardHTML() + kokugoCardHTML() + ybCardHTML() : ybCardHTML() + kokugoCardHTML() + testCardHTML() + mogiCardHTML()) + weekNote() + dayNote();
   const evoId = [...DEX_ORDER,...RARE_ORDER,...QD_ORDER,...MEGA_ORDER,...UR_ORDER,...dayIds()].find(id=>canEvo(id));
   if(evoId) h += `<button class="card prof gift" id="evoNote"><div class="mon" style="width:52px;height:52px;flex:none">${artMine(evoId)}</div><div style="text-align:left"><p>しんかできるなかまがいるよ！</p><p style="font-weight:500">${esc(nameOf(evoId))}をしんかさせよう。タップで「なかま」へ。</p></div></button>`;
   const giftReady = !save.owned.toratch && save.cleared["rika-11|s1"];
@@ -12764,6 +12772,107 @@ function kokugoCardHTML(){
     <div class="tc-row"><button class="tc-b dl ${dd["学校国語"]?'s3':''}" data-mix="学校国語|daily">${dd["学校国語"]?'✅ ':''}国語 きょうの20問<small>正解ずみ ${t.ok}/${t.all}・ニガテ ${t.wrong}</small><i class="tcbar"><i style="width:${t.all?t.ok/t.all*100:0}%"></i></i></button></div>
     <div class="tc-row">${MIX_MODES.map(([k,n,d])=>{ const st=tb[tbk("学校国語",k)]||0; return `<button class="tc-b ${st>=3?'s3':''}" data-mix="学校国語|${k}" title="${d}">${n}<small>${st?'★'.repeat(st)+'☆'.repeat(3-st):'☆☆☆'}</small></button>`; }).join("")}<button class="tc-b rv" data-mix="学校国語|review" ${wr?'':'disabled'}>ふくしゅう${wr?`（${wr}）`:''}</button><button class="tc-b inf" data-mix="学校国語|endless">♾ むげんチャレンジ<small>p.87〜が終わりなく出る</small></button></div></div>`;
 }
+
+/* ============================================================
+   v98: もぎテスト。ユーザーの要望：
+   「今回のテスト範囲のテスト形式のものを作成できる？ 各教科20問くらいで最後まで回答してから答えが最後にわかるみたいな繰り返し。点数に応じてレアアイテムがもらえる」
+   「間違えたものだけ最後あつめたい」
+   - 理科・社会・国語（塾）・国語（学校）から20問（単元がかたよらないように順番にえらぶ）。1問5点・100点満点
+   - とちゅうでは正解を出さない。前の問題にもどって答えをなおせる。さいごに「答え合わせ」
+   - 結果：点数・まちがえた問題だけを集めて（自分の答え／正しい答え／せつめい）表示。「まちがえた問題だけ もう一度」で、その問題だけのテストができる
+   - まちがえた問題は「ニガテ」（save.wrong）にも入る
+   - ごほうび（ふつうのテストのときだけ）：100点＝とくせいカプセル＋ひかるインク＋ふしぎなアメ3／90点以上＝カプセルかインク＋アメ2／80点以上＝わざのちからアップ＋アメ1／70点以上＝アメ1＋スーパーフラスコ2／60点以上＝スーパーフラスコ2／それ以下＝きずぐすり1
+     レアアイテム（カプセル・インク）は1教科1日2回まで。それより多いときは かわりに アメ
+   ============================================================ */
+const MOGI_SUBJ = [["理科","理科"],["社会","社会"],["国語","国語（塾）"],["学校国語","国語（学校）"]];
+const mgOK = q => (!q.type && Array.isArray(q.c) && typeof q.a==="number") || ((q.type==="all"||q.type==="multi") && Array.isArray(q.c) && Array.isArray(q.a)) || (q.type==="tile" && q.ans && Array.isArray(q.tiles));
+function mgPool(subj){ const a=[]; for(const u of mixUnits(subj, TEST.testNos)) stOf(u).forEach(st=>st.qs.forEach((q,i)=>{ if(mgOK(q)) a.push({q, key:qKey(u.id,st.id,i), u:u.id}); })); return a; }
+function mgPick(subj, n=20){ const byU={}; for(const x of shuffle(mgPool(subj))) (byU[x.u]=byU[x.u]||[]).push(x); const us=shuffle(Object.keys(byU)), out=[];
+  while(out.length<n && us.some(u=>byU[u].length)){ for(const u of us){ if(byU[u].length && out.length<n) out.push(byU[u].shift()); } } return shuffle(out); }
+let MG=null;
+function mgStart(subj, items, retry=false){
+  if(!items || !items.length) return;
+  MG={subj, items:items.map(x=>({q:x.q, key:x.key, ord:(!x.q.type&&!x.q.fixed)||x.q.type==="all"||x.q.type==="multi"?shuffle(x.q.c.map((_,j)=>j)):(x.q.c?x.q.c.map((_,j)=>j):null), ans:null})), i:0, retry, done:false};
+  showTabs(false); mgDraw();
+}
+const mgLab = subj => (MOGI_SUBJ.find(x=>x[0]===subj)||[subj,subj])[1];
+function mgExtras(q){ return `${q.lever?`<div class="qlever">${leverSVG(q.lever)}</div>`:''}${q.note||q.table||q.graph||q.bars||q.map||q.band?`<div class="qnote"><span class="qnote-h">ほそく</span>${q.note?`<p>${esc(q.note)}</p>`:''}${q.table?`<div class="qtbl"><table>${q.table.map((r,ri)=>`<tr>${r.map((c,ci)=>ri===0||ci===0?`<th>${esc(c)}</th>`:`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table></div>`:''}${q.graph?`<div class="qgraph">${graphSVG(q.graph)}</div>`:''}${q.bars?barsHTML(q.bars):''}${q.band?bandHTML(q.band):''}${q.map?`<div class="qmap">${mapSVG({view:q.map.view, pts:q.map.pts, fill:q.map.fill&&Object.fromEntries(q.map.fill.map(x=>[x,"#5a6b85"]))})}${MAPCREDIT}</div>`:''}</div>`:''}`; }
+function mgCorrect(it){ const q=it.q, a=it.ans; if(a==null) return false;
+  if(q.type==="tile") return a.join("")===q.ans.slice(q.pre||0) || a.map(j=>q.tiles[j]).join("")===q.ans.slice(q.pre||0);
+  if(q.type==="all"||q.type==="multi") return Array.isArray(a) && a.length===q.a.length && q.a.every(x=>a.includes(x));
+  return a===q.a; }
+function mgAnsText(it, mine){ const q=it.q, a=mine?it.ans:null;
+  if(q.type==="tile") return mine ? (a&&a.length? a.map(j=>q.tiles[j]).join("") : "（答えなし）") : q.ans;
+  if(q.type==="all"||q.type==="multi") return mine ? (a&&a.length? a.map(j=>q.c[j]).join("・") : "（答えなし）") : q.a.map(j=>q.c[j]).join("・");
+  return mine ? (a==null?"（答えなし）":q.c[a]) : q.c[q.a]; }
+function mgDraw(){
+  if(!MG) return; window.scrollTo(0,0);
+  if(MG.done) return mgResult();
+  const it=MG.items[MG.i], q=it.q, n=MG.items.length, answered=MG.items.filter(x=>x.ans!=null && !(Array.isArray(x.ans)&&!x.ans.length)).length;
+  let body="";
+  if(q.type==="tile"){ const sel=it.ans||[];
+    body=`<div class="mgtile-ans">${q.pre?esc(q.ans.slice(0,q.pre)):''}${sel.map(j=>`<b>${esc(q.tiles[j])}</b>`).join("")||'<span class="mini">下の文字をえらんでね</span>'}</div>
+      <div class="mgtiles">${q.tiles.map((t,j)=>`<button data-mt="${j}" ${sel.includes(j)?'disabled':''}>${esc(t)}</button>`).join("")}<button data-mt="bs" class="bs">⌫</button></div>`; }
+  else { const multi=q.type==="all"||q.type==="multi", sel=multi?(it.ans||[]):[it.ans];
+    body=`${multi?'<p class="mini">あてはまるものを ぜんぶ えらぼう</p>':''}<div class="mgch">${it.ord.map((j,k)=>`<button data-mc="${j}" class="${sel.includes(j)?'on':''}"><span class="kana">${KANA[k]||""}</span>${esc(q.c[j])}</button>`).join("")}</div>`; }
+  app.innerHTML=`<div class="mgwrap"><div class="mghd"><b>📝 もぎテスト ${esc(mgLab(MG.subj))}${MG.retry?'（まちがえた問題）':''}</b><span>${MG.i+1} / ${n}</span></div>
+    <div class="mgdots">${MG.items.map((x,k)=>`<button data-mj="${k}" class="${k===MG.i?'cur':''} ${x.ans!=null&&!(Array.isArray(x.ans)&&!x.ans.length)?'ans':''}">${k+1}</button>`).join("")}</div>
+    <div class="card mgq"><p class="qtext">${esc(q.q)}</p>${mgExtras(q)}${body}</div>
+    <div class="mgnav"><button class="btn alt" id="mgprev" ${MG.i?'':'disabled'}>← まえ</button>${MG.i<n-1?`<button class="btn go" id="mgnext">つぎ →</button>`:`<button class="btn go" id="mgend">答え合わせ（${answered}/${n}問 答えた）</button>`}</div>
+    <button class="btn alt mgquit" id="mgquit">テストをやめる</button></div>`;
+  app.querySelectorAll("[data-mc]").forEach(b=>b.onclick=()=>{ const j=+b.dataset.mc; if(q.type==="all"||q.type==="multi"){ const a=it.ans||[]; it.ans=a.includes(j)?a.filter(x=>x!==j):[...a,j]; } else it.ans=j; mgDraw(); });
+  app.querySelectorAll("[data-mt]").forEach(b=>b.onclick=()=>{ const v=b.dataset.mt, a=it.ans||[]; it.ans = v==="bs" ? a.slice(0,-1) : [...a, +v]; mgDraw(); });
+  app.querySelectorAll("[data-mj]").forEach(b=>b.onclick=()=>{ MG.i=+b.dataset.mj; mgDraw(); });
+  const g=id=>document.getElementById(id);
+  if(g("mgprev")) g("mgprev").onclick=()=>{ MG.i--; mgDraw(); };
+  if(g("mgnext")) g("mgnext").onclick=()=>{ MG.i++; mgDraw(); };
+  if(g("mgend")) g("mgend").onclick=()=>{ const left=MG.items.filter(x=>x.ans==null||(Array.isArray(x.ans)&&!x.ans.length)).length; if(left && !confirm(`まだ ${left}問 答えていないよ。答え合わせしていい？`)) return; mgFinish(); };
+  g("mgquit").onclick=()=>{ if(!confirm("テストをやめる？（点数はつかないよ）")) return; MG=null; showTabs(true); home(); };
+}
+function mgFinish(){
+  const its=MG.items; let ok=0;
+  for(const it of its){ it.ok=mgCorrect(it); if(it.ok) ok++; else save.wrong[it.key]=true;
+    try{ logAns(it.key, it.q, it.ok, mgAnsText(it,false), "もぎテスト"); }catch(e){} }
+  const score=Math.round(ok/its.length*100); MG.score=score; MG.ok=ok; MG.done=true;
+  const M=save.mogi||(save.mogi={}), rec=M[TEST.key+"|"+MG.subj]||(M[TEST.key+"|"+MG.subj]={best:0,n:0,last:0}); 
+  if(!MG.retry){ rec.n++; rec.last=score; rec.best=Math.max(rec.best,score); MG.rw=mgReward(score); }
+  persist(); mgResult();
+}
+function mgReward(score){
+  const bb=bag(), d=today(), M=save.mogi, rk=`rare|${d}|${MG.subj}`, rareLeft = (M[rk]||0) < 2, got=[];
+  const give=(k,n=1)=>{ bb[k]=(bb[k]||0)+n; got.push(`${ITEMS[k].n}${n>1?'×'+n:''}`); };
+  const rare=k=>{ if(rareLeft) give(k); else give("ame"); };
+  if(score>=100){ rare("abcap"); rare("ink"); give("ame",3); }
+  else if(score>=90){ rare(Math.random()<.5?"abcap":"ink"); give("ame",2); }
+  else if(score>=80){ give("mvpow"); give("ame"); }
+  else if(score>=70){ give("ame"); give("superflask",2); }
+  else if(score>=60){ give("superflask",2); }
+  else give("kizu");
+  if(score>=90 && rareLeft) M[rk]=(M[rk]||0)+1;
+  return got;
+}
+function mgResult(){
+  const its=MG.items, wrong=its.filter(x=>!x.ok), rec=(save.mogi||{})[TEST.key+"|"+MG.subj]||{};
+  const medal = MG.score>=100?'🏆':MG.score>=90?'🥇':MG.score>=80?'🥈':MG.score>=60?'🥉':'📘';
+  app.innerHTML=`<div class="mgwrap"><div class="card mgres"><div class="mgscore">${medal} <b>${MG.retry?`${MG.ok} / ${its.length}問 正解`:`${MG.score}点`}</b></div>
+    <p class="mini">${esc(mgLab(MG.subj))}${MG.retry?'（まちがえた問題のテスト）':`　20問中 ${MG.ok}問 正解　さいこう ${rec.best||0}点`}</p>
+    ${MG.rw&&MG.rw.length?`<div class="mgrw">🎁 ごほうび：<b>${MG.rw.map(esc).join("、")}</b></div>`:''}
+    <div class="mgbtns">${wrong.length?`<button class="btn go" id="mgretry">まちがえた ${wrong.length}問だけ もう一度</button>`:''}<button class="btn ${wrong.length?'alt':'go'}" id="mgagain">新しい20問で もう一度</button><button class="btn alt" id="mghome">おわる</button></div></div>
+    <h3 class="sec-h" style="font-size:17px">${wrong.length?`まちがえた問題（${wrong.length}問）`:'ぜんぶ正解！ すごい！'}</h3>
+    ${wrong.map((it,k)=>`<div class="card mgw"><p class="mini">${MG.items.indexOf(it)+1}問目</p><p class="qtext" style="font-size:15px">${esc(it.q.q)}</p>${mgExtras(it.q)}
+      <p class="mgmine">✖ きみの答え：${esc(mgAnsText(it,true))}</p><p class="mgright">○ 正しい答え：<b>${esc(mgAnsText(it,false))}</b></p>${it.q.e?`<p class="mini">${esc(it.q.e)}</p>`:''}</div>`).join("")}</div>`;
+  const g=id=>document.getElementById(id), subj=MG.subj;
+  if(g("mgretry")) g("mgretry").onclick=()=>mgStart(subj, wrong.map(x=>({q:x.q,key:x.key})), true);
+  g("mgagain").onclick=()=>mgStart(subj, mgPick(subj));
+  g("mghome").onclick=()=>{ MG=null; showTabs(true); home(); };
+}
+function mogiCardHTML(){
+  const subs=MOGI_SUBJ.filter(([sj])=>mgPool(sj).length>=5); if(!subs.length) return "";
+  const M=save.mogi||{};
+  return `<div class="card mogicard"><b class="tc-h">📝 もぎテスト（20問・100点まんてん）</b><span class="mini">さいごまで答えてから答え合わせ。点数で ごほうび（90点以上でレアアイテム）！ まちがえた問題は あとで集めて やりなおせるよ。</span>
+    <div class="tc-row">${subs.map(([sj,lab])=>{ const r=M[TEST.key+"|"+sj]||{}; return `<button class="tc-b mg" data-mogi="${sj}">${esc(lab)}<small>${r.n?`さいこう ${r.best}点・${r.n}回`:'まだ'}</small></button>`; }).join("")}</div></div>`;
+}
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-mogi]"); if(!b||B||MG) return; const sj=b.dataset.mogi; mgStart(sj, mgPick(sj)); });
 function testCardHTML(){
   const on=testOn(), subs=["理科","社会","国語"].filter(sj=>mixUnits(sj,TEST.mixNos).length);
   if(!subs.length) return "";
@@ -14433,7 +14542,7 @@ function finishMix(win){
 }
 
 /* ---------- 新しい版のおしらせ（GitHub Pages 版のみ。version.json と比べる） ---------- */
-const APP_VER="20261214110137";
+const APP_VER="20261214112132";
 function checkUpdate(){
   if(APP_VER.startsWith("__") || !/^https?:/.test(location.protocol)) return;
   fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
