@@ -177,6 +177,25 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @keyframes wob{0%,100%{transform:translate(184px,-62px) rotate(0)}30%{transform:translate(184px,-62px) rotate(-22deg)}70%{transform:translate(184px,-62px) rotate(22deg)}}
 .flask.rest{transform:translate(184px,-62px)}
 .mon.suck{transform:scale(.05);opacity:0}
+.wx{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden;border-radius:inherit}
+.wxchip{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);z-index:1;font-size:11px;font-weight:800;background:rgba(255,255,255,.85);border:2px solid #24324a;border-radius:99px;padding:1px 8px}
+.wx-rain{background-image:repeating-linear-gradient(105deg,transparent 0 14px,rgba(90,150,230,.55) 14px 16px);background-size:60px 60px;animation:wxrain .5s linear infinite;background-color:rgba(60,90,140,.12)}
+@keyframes wxrain{to{background-position:-16px 60px}}
+.wx-sun{background:radial-gradient(circle at 85% 8%,rgba(255,236,120,.85) 0,rgba(255,200,80,.35) 18%,rgba(255,180,60,.12) 45%,transparent 70%);animation:wxsun 3s ease-in-out infinite alternate}
+@keyframes wxsun{to{filter:brightness(1.15)}}
+.wx-sand{background-image:radial-gradient(rgba(200,160,100,.8) 1.5px,transparent 2px),radial-gradient(rgba(170,130,80,.7) 1px,transparent 1.6px);background-size:40px 30px,26px 22px;background-color:rgba(200,160,100,.18);animation:wxsand .8s linear infinite}
+@keyframes wxsand{to{background-position:80px 10px,52px 6px}}
+.wx-snow{background-image:radial-gradient(#fff 2px,transparent 2.6px),radial-gradient(rgba(255,255,255,.85) 1.4px,transparent 2px);background-size:46px 46px,30px 30px;background-color:rgba(220,240,255,.2);animation:wxsnow 3s linear infinite}
+@keyframes wxsnow{to{background-position:10px 92px,-8px 60px}}
+.wx-storm{background:linear-gradient(180deg,rgba(60,60,90,.35),transparent 60%);animation:wxstorm 4s infinite}
+@keyframes wxstorm{0%,88%,94%,100%{background-color:transparent}90%,96%{background-color:rgba(255,250,200,.45)}}
+.wx-gale::before{content:"";position:absolute;inset:0;background-image:repeating-linear-gradient(0deg,transparent 0 20px,rgba(255,255,255,.9) 20px 23px,transparent 23px 46px);background-size:120px 46px;animation:wxgale .6s linear infinite;-webkit-mask-image:repeating-linear-gradient(90deg,#000 0 60px,transparent 60px 110px);mask-image:repeating-linear-gradient(90deg,#000 0 60px,transparent 60px 110px)}
+@keyframes wxgale{to{background-position:120px 0}}
+.wx-aurora{background:linear-gradient(100deg,transparent 10%,rgba(120,255,200,.35) 30%,rgba(150,120,255,.3) 50%,rgba(255,140,220,.25) 70%,transparent 90%);background-size:200% 100%;animation:wxaur 5s ease-in-out infinite alternate}
+@keyframes wxaur{to{background-position:100% 0}}
+.wx-bloom{background-image:radial-gradient(ellipse 4px 2.5px,#ff9ec7 90%,transparent),radial-gradient(ellipse 3px 2px,#ffd1e3 90%,transparent);background-size:54px 50px,38px 34px;animation:wxbloom 3.5s linear infinite}
+@keyframes wxbloom{to{background-position:54px 100px,-38px 68px}}
+.abline{font-size:12px;margin:4px 0;padding:4px 8px;border-radius:8px;background:#f3f0ff;border:1.5px solid #c9bdf5}
 .fxlay{position:absolute;inset:0;pointer-events:none;z-index:6}.fxp{position:absolute;pointer-events:none}.fxp svg{display:block;width:100%;height:100%}.fxbeam{border-radius:99px;background:linear-gradient(180deg,rgba(255,246,168,0) 0,#fff6a8 30%,#fff 50%,#fff6a8 70%,rgba(255,246,168,0) 100%);box-shadow:0 0 18px #ffe14a}
 .mon.hit{animation:hit .45s}
 .mon.lunge{animation:lunge .45s}
@@ -11192,7 +11211,7 @@ function wildLv(base, boss){ return enemyLv(base, boss).lv; }
 /* 強い相手ほど EXP が多い */
 const xp = n => Math.round(n*(1+((B&&B.wild)?B.wild.lv:1)/15));
 
-const APP_NO = "v94";
+const APP_NO = "v95";
 let save = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===2){ for(const [id,o] of Object.entries(s.owned)) if(o.form==null && SP[id]) o.form = formIdx(id,o.lv); if(!s.wrongEver) s.wrongEver=Object.fromEntries(Object.keys(s.wrong||{}).map(k=>[k,1])); cleanGone(s); return s; } }catch(e){}
@@ -11932,7 +11951,7 @@ function showGift(){
   app.innerHTML = `<div class="result"><div class="card prof"><div class="face">${profFace}</div><div style="text-align:left"><p>ソラノはかせ</p><p style="font-weight:500">がんばっているね！ 草原で見つけたトラの子どもを、きみにあずけるよ。</p></div></div>
     <div class="mon" style="width:200px;height:200px;margin:16px auto 0">${art(id,1,{f:0})}</div>
     <h2>${esc(SP[id].forms[0].n)}</h2><p>${typesChip(id)} <span class="mini">Lv.${lv}</span></p>
-    <p class="line" style="font-weight:500">${esc(SP[id].dex)}</p><p class="mini">スキル：${SKILLS[SP[id].skill].n}（${SKILLS[SP[id].skill].d}）</p>
+    <p class="line" style="font-weight:500">${esc(SP[id].dex)}</p><p class="mini">スキル：${SKILLS[SP[id].skill].n}（${SKILLS[SP[id].skill].d}）</p><p class="abline">とくせい：<b>${esc(abilName(id))}</b>（${esc(ABIL[abilOf(id)].d)}）</p>
     <button class="btn go" id="take">うけとる！</button></div>`;
   document.getElementById("take").onclick=()=>{
     if(!save.owned[id]){ save.owned[id]={lv,exp:0,form:0}; save.seen[id]=1; if(save.party.length<3) save.party.push(id); persist(); }
@@ -12022,11 +12041,11 @@ function showParty(){
   const d = partySel, dO = save.owned[d], inP = save.party.includes(d);
   app.innerHTML = `<h2 class="sec-h">なかま <button class="tc-b" id="realtg" style="float:right;font-size:12px;padding:3px 10px">絵：${realOn()?'📷 リアル':'🎨 イラスト'}</button></h2>
   <div class="card leadcard"><div class="mon">${artMine(lead)}</div><div style="min-width:0"><span class="mini">せんとう</span><h3>${esc(nameOf(lead))}</h3><div>${typesChip(lead)} <span class="mini">Lv.${o.lv}</span></div>
-    <div class="bar expbar" style="margin-top:6px"><i style="width:${o.exp/need(o.lv)*100}%"></i></div><div class="mini" style="margin-top:4px">${SKILLS[s.skill].n}：${SKILLS[s.skill].d}</div>${canEvo(lead)?`<div class="mini" style="color:var(--accent)">しんかできる！</div>`:nf?`<div class="mini">${evoNeedText(nf)}でしんかできる</div>`:''}</div></div>
+    <div class="bar expbar" style="margin-top:6px"><i style="width:${o.exp/need(o.lv)*100}%"></i></div><div class="mini" style="margin-top:4px">${SKILLS[s.skill].n}：${SKILLS[s.skill].d}</div><div class="abline">とくせい：<b>${esc(abilName(lead))}</b>（${esc(ABIL[abilOf(lead)].d)}）</div>${canEvo(lead)?`<div class="mini" style="color:var(--accent)">しんかできる！</div>`:nf?`<div class="mini">${evoNeedText(nf)}でしんかできる</div>`:''}</div></div>
   <p class="mini" style="margin:16px 0 8px">パーティ（3ひきまで）は黄色。タップしてえらぼう。</p>
   ${lfBar("party", `${ids.length} / ${idsAll.length}ひき`)}
   <div class="grid3 grid4">${ids.map(id=>`<button class="card mcard ${save.party.includes(id)?'inparty':''} ${id===partySel?'sel':''}" data-id="${id}"><div class="mon">${artMine(id)}</div><b>${esc(nameOf(id))}</b><span class="mini">Lv.${save.owned[id].lv}</span>${canEvo(id)?'<span class="evotag">しんかOK</span>':''}</button>`).join("")}</div>
-  <div class="card detail"><div class="row"><div class="mon">${artMine(d)}</div><div style="min-width:0"><h3>${esc(nameOf(d))}</h3><div>${typesChip(d)} <span class="mini">Lv.${dO.lv}</span></div><p class="mini">${SKILLS[SP[d].skill].n}：${SKILLS[SP[d].skill].d}</p><p class="mini">${dO.shinyWild?'<b>本物の色ちがい</b>（こうげき・HP 1.2倍）・':dO.shiny?'色ちがい（インク）・':''}さいだいHP ${maxHPOf(d)}・${sizeText(d)}</p></div></div>
+  <div class="card detail"><div class="row"><div class="mon">${artMine(d)}</div><div style="min-width:0"><h3>${esc(nameOf(d))}</h3><div>${typesChip(d)} <span class="mini">Lv.${dO.lv}</span></div><p class="mini">${SKILLS[SP[d].skill].n}：${SKILLS[SP[d].skill].d}</p><p class="abline">とくせい：<b>${esc(abilName(d))}</b>（${esc(ABIL[abilOf(d)].d)}）</p><p class="mini">${dO.shinyWild?'<b>本物の色ちがい</b>（こうげき・HP 1.2倍）・':dO.shiny?'色ちがい（インク）・':''}さいだいHP ${maxHPOf(d)}・${sizeText(d)}</p></div></div>
     <div class="mvlist">${movesOf(d).map(k=>{ const up=((dO.mvUp||{})[k]||0); return `<span class="mvchip mt-${moveType(d,k)||'none'}"><b>${esc(MOVES[k].n)}</b><small>${moveInfo(d,k)}</small>${(bag().mvpow||0)>0&&up<5?`<button class="mvup" data-mvup="${k}">＋いりょく（${bag().mvpow}）</button>`:''}${(dO.ext||[]).includes(k)?`<button class="mvup" data-forget="${k}">わすれる</button>`:''}</span>`; }).join("")}</div>
     ${Object.keys(smS()).some(k=>SMV[k])?`<div class="smpick"><span class="mini">とくべつわざ：</span>${Object.keys(smS()).filter(k=>SMV[k]).map(k=>`<button class="${dO.sm==="sm_"+k?'on':''}" data-sm="${k}">${esc(SMV[k].n)}</button>`).join("")}${dO.sm?'<button data-sm="">はずす</button>':''}</div>`:''}${nextMoveText(d)}
     ${canEvo(d)?`<button class="btn go evobtn" id="evo">${esc(nameOf(d))}をしんかさせる！</button>`:(SP[d].forms[curF(d)+1]?`<p class="mini">${evoNeedText(SP[d].forms[curF(d)+1])}で、しんかできる${SP[d].forms[curF(d)+1].item?'（石はひろばのショップで買える）':''}</p>`:'')}
@@ -13172,7 +13191,7 @@ const useHP = () => !!B && !B.tower;
 function hpOf(id){ B.hp=B.hp||{}; if(B.hp[id]==null) B.hp[id]=maxHPOf(id); return Math.min(B.hp[id], maxHPOf(id)); }
 function aliveIds(){ return save.party.filter(id=>save.owned[id] && hpOf(id)>0); }
 /* v39: こうげきの威力にばらつき。きゅうしょ（1/8、1.5倍）・かすった（1/10、0.5倍）・ふつうは 0.85〜1.15倍 */
-function dmgRoll(){ const r=Math.random(); if(r<.125) return {k:1.5, t:"crit"}; if(r<.225) return {k:.5, t:"graze"}; return {k:.85+Math.random()*.3, t:""}; }
+function dmgRoll(sharp){ const r=Math.random(); if(r<(sharp?.25:.125)) return {k:1.5, t:"crit"}; if(r<.225) return {k:.5, t:"graze"}; return {k:.85+Math.random()*.3, t:""}; }
 const rollText = t => t==="crit"?'<b class="hasty">きゅうしょにあたった！</b> ':t==="graze"?'かすっただけ… ':'';
 /* v47: じょうたいの計算。あいて=B.wild.st {psn,par,slp,atk,def}、自分=B.buff {atk,def}（バトルごと） */
 const wst = () => B.wild.st || (B.wild.st = {});
@@ -13208,7 +13227,8 @@ function enemyMove(w){
 }
 function hurtLead(x=1){
   const me=B.lead, w=B.wild, mk=enemyMove(w), M=MOVES[mk], mt=moveType(w.id,mk), mm=mt?defMult(mt, me):1, dm=mm===2?1.5:mm===.5?.7:1, pf=.85+.15*M.pow;
-  const rl=dmgRoll(), sk=(1+.25*((w.st&&w.st.atk)||0))*(1-.2*myb().def); let d=Math.max(2, Math.round((5+w.lv*0.8)*dm*pf*rl.k*sk))*x, guarded=false;
+  const rl=dmgRoll(hasAb(w.id,"surudoi")), sk=(1+.25*((w.st&&w.st.atk)||0))*(1-.2*myb().def)*wxMult(mt); let d=Math.max(2, Math.round((5+w.lv*0.8)*dm*pf*rl.k*sk))*x, guarded=false;
+  if(B.maku){ d=Math.ceil(d/2); B.maku=false; guarded=true; }
   let heal=0; if(M.eff==="heal" && w.hp>0 && w.hp<w.max){ heal=Math.min(w.max-w.hp, Math.ceil(w.max*.1)); w.hp+=heal; }
   if(B.guard){ d=Math.ceil(d/2); B.guard=false; guarded=true; }
   B.hp[me]=Math.max(0, hpOf(me)-d);
@@ -13767,11 +13787,13 @@ function dmgOf(k){
   const me = B.lead, lv = save.owned[me].lv, M = MOVES[k||"tackle"], t = moveType(me, k||"tackle"), m = t ? defMult(t, B.wild.id) : 1;
   let pow = M.pow * (1 + 0.1*(((save.owned[me]||{}).mvUp||{})[k||"tackle"]||0)); if(M.eff==="week" && SP[me].day===new Date().getDay()) pow *= 2;
   const sk=(1+.25*myb().atk)*(1-.25*((B.wild.st&&B.wild.st.def)||0));
-  return {m, d: Math.max(2, Math.round(8*m*pow*(1+lv*0.1)*(B.power?2:1)*shinyPow(me)*sk))};
+  const ab=(t?wxMult(t):1)*(hasAb(me,"ganbari") && useHP() && hpOf(me)<=maxHPOf(me)/3 ? 1.5 : 1);
+  return {m, d: Math.max(2, Math.round(8*m*pow*(1+lv*0.1)*(B.power?2:1)*shinyPow(me)*sk*ab))};
 }
 function fieldHTML(enter){
   const w=B.wild, me=B.lead, o=save.owned[me], r=w.hp/w.max, ws=SP[w.id];
-  return `<div class="field" id="field"><div class="plat w"></div><div class="plat m"></div>
+  const WXo=B.weather&&WEATHER[B.weather];
+  return `<div class="field" id="field"><div class="plat w"></div><div class="plat m"></div>${WXo?`<div class="wx ${WXo.cls}"><span class="wxchip">${esc(WXo.n)}</span></div>`:''}
     <div class="info w"><div class="nm"><span class="nmt">${esc(nameOf(w.id,w.lv))}</span> ${typesChip(w.id)}${w.shiny?'<span class="sztag shinytag">色ちがい</span>':''}${w.strong?'<span class="sztag strongtag">つよい</span>':''}${sizeLabel(w.sz||1)?`<span class="sztag">${sizeLabel(w.sz)}</span>`:''}${stChips(w)}<span class="lv">Lv.${w.lv}</span></div><div class="bar hpbar ${hpClass(r)}" id="whp"><i style="width:${r*100}%"></i></div></div>
     <div class="mon ${enter?'enter':''}" id="wildMon">${art(w.id,w.lv,{sz:w.sz,shiny:w.shiny})}</div>
     <div class="mon" id="meMon">${artMine(me)}</div>
@@ -13794,6 +13816,8 @@ function renderBattle(enter){
   else if(enter && B.wild.strong) logMsg = `<b class="hasty">つよそうだ！</b> やせいの <b>${esc(nameOf(B.wild.id,B.wild.lv))}</b> があらわれた！ たおすとEXPが多いよ。`;
   else if(enter && B.wild.shiny) logMsg = `<b class="hasty">きらきら…！</b> 色ちがいの <b>${esc(nameOf(B.wild.id,B.wild.lv))}</b> があらわれた！ とても強いぞ！`;
   else if(enter) logMsg = (SP[B.wild.id].week?`きょうは${WDAY[SP[B.wild.id].day]}曜日！ 曜日のモンスター `:SP[B.wild.id].daily?'きょうだけの日替わりモンスター！ ':sizeLabel(B.wild.sz||1)==='でかい！'?'でかい！ ':sizeLabel(B.wild.sz||1)?'ちびっこの ':'') + `やせいの <b>${esc(nameOf(B.wild.id,B.wild.lv))}</b> があらわれた！` + (bestMult(B.lead,B.wild.id)===2?' あいしょうはばつぐん！':bestMult(B.lead,B.wild.id)===.5?' あいしょうが悪いかも…':'');
+  if(B.wild && B.lead && !B.wild._ab){ B.wild._ab=1; B.abDone={}; B.weather=null; B.maku=false; const a1=abilStart(B.wild.id,"wild"), a2=abilStart(B.lead,"me"); if(a1||a2) logMsg=(logMsg||"")+a1+a2; }
+  else if(B.wild && B.lead && B.abDone && !B.abDone["me:"+B.lead]){ const a2=abilStart(B.lead,"me"); if(a2) logMsg=(logMsg||"")+a2; }
   const me=B.lead, sk=SKILLS[SP[me].skill];
   app.innerHTML = `
   <div class="btop"><button class="back" id="back">← にげる</button><span class="pill">${flaskSVG} ×${save.balls}</span>${useHP()?hpMiniHTML():`<div class="hearts">${Array.from({length:B.maxHearts||MAX_HP},(_,i)=>heart(i<B.hearts)).join("")}</div>`}</div>
@@ -14075,6 +14099,81 @@ const FX_MAP = {
 const FX_BY_TYPE = {mizu:["jet","whirl","bubbles","wave"], hono:["fireball","embers","bite","pillarfire","orbit"], kusa:["leaves","seeds","petals","vines"], denki:["bolt","zap","rings","ball"],
   iwa:["rockfall","spikes","boulder"], kaze:["swirl","tornado","minitwist","slash"], koori:["shards","blizzard","icepillar"], hikari:["prism","stars","orb"]};
 const fxHash = s => { let h=7; for(const ch of String(s)) h=(h*31+ch.charCodeAt(0))>>>0; return h; };
+/* ============================================================
+   v95: とくせい（全モンスターに1つずつ）。ユーザーの要望：
+   「特性を全部のポケモンにもたせて（雨をふらせる特性ならバトル中に雨がふる、にらむ特性なら相手の攻撃・防御が少し下がる など）」
+   - 名前はこのゲームのオリジナル。モンスターのタイプ・体の形・IDから決まる（同じモンスターはいつも同じ）
+   - バトルのはじめ（そのモンスターが先頭に出たとき）に出るもの：てんき（雨・日ざし・すなあらし・雪・かみなりぐも・つよかぜ・オーロラ・花ふぶき）／にらむ（相手のこうげき・ぼうぎょ↓）／やる気（自分のこうげき↑）／かたいからだ（自分のぼうぎょ↑）／ひとなつっこい（フラスコが入りやすい）
+   - ずっときくもの：こうごうせい（正解のたびHP回復）／するどいめ（きゅうしょ2倍出やすい）／がんばりや（HPが1/3以下で こうげき1.5倍）／まもりのまく（さいしょにうけるダメージ半分）／ものしり（EXP1.2倍）／どくのトゲ・しびれボディ
+   - 相手（野生・トレーナー）のモンスターも とくせいを持っていて、てんき や にらむ が出る
+   ============================================================ */
+const WEATHER = {
+  rain:{n:"雨", up:"mizu", dn:"hono", msg:"雨が ふりはじめた！", cls:"wx-rain"},
+  sun:{n:"日ざし", up:"hono", dn:"mizu", msg:"日ざしが 強くなった！", cls:"wx-sun"},
+  sand:{n:"すなあらし", up:"iwa", dn:"kaze", msg:"すなあらしが ふきはじめた！", cls:"wx-sand"},
+  snow:{n:"雪", up:"koori", dn:"kusa", msg:"雪が ふりはじめた！", cls:"wx-snow"},
+  storm:{n:"かみなりぐも", up:"denki", dn:"kaze", msg:"かみなりぐもが 空をおおった！", cls:"wx-storm"},
+  gale:{n:"つよかぜ", up:"kaze", dn:"iwa", msg:"つよい風が ふきはじめた！", cls:"wx-gale"},
+  aurora:{n:"オーロラ", up:"hikari", dn:"denki", msg:"空に オーロラが あらわれた！", cls:"wx-aurora"},
+  bloom:{n:"花ふぶき", up:"kusa", dn:"koori", msg:"花びらが まいはじめた！", cls:"wx-bloom"}
+};
+const ABIL = {
+  amagumo:{n:"あまぐもよび", d:"バトルのはじめに雨をふらせる。雨のあいだ、みずのわざが1.3倍・ほのおのわざが0.8倍", wx:"rain"},
+  hizashi:{n:"ひざしよび", d:"バトルのはじめに日ざしを強くする。ほのおのわざが1.3倍・みずのわざが0.8倍", wx:"sun"},
+  sunakemuri:{n:"すなけむり", d:"バトルのはじめに すなあらしをおこす。いわのわざが1.3倍・かぜのわざが0.8倍", wx:"sand"},
+  yukigumo:{n:"ゆきぐも", d:"バトルのはじめに雪をふらせる。こおりのわざが1.3倍・くさのわざが0.8倍", wx:"snow"},
+  raiun:{n:"らいうんよび", d:"バトルのはじめに かみなりぐもをよぶ。でんきのわざが1.3倍・かぜのわざが0.8倍", wx:"storm"},
+  oikaze:{n:"かぜよび", d:"バトルのはじめに つよい風をおこす。かぜのわざが1.3倍・いわのわざが0.8倍", wx:"gale"},
+  aurora:{n:"オーロラまとい", d:"バトルのはじめに オーロラを出す。ひかりのわざが1.3倍・でんきのわざが0.8倍", wx:"aurora"},
+  hanafubuki:{n:"はなふぶき", d:"バトルのはじめに花びらをまわせる。くさのわざが1.3倍・こおりのわざが0.8倍", wx:"bloom"},
+  niramu:{n:"にらみのめ", d:"バトルのはじめに 相手をにらんで、相手のこうげきと ぼうぎょを 少し下げる"},
+  yaruki:{n:"やるきまんまん", d:"バトルのはじめに 自分のこうげきが少し上がる"},
+  katai:{n:"かたいからだ", d:"バトルのはじめに 自分のぼうぎょが少し上がる"},
+  natsukko:{n:"ひとなつっこい", d:"バトルのはじめから フラスコが入りやすい"},
+  kougousei:{n:"こうごうせい", d:"こうげきするたびに HPが少し回復する"},
+  surudoi:{n:"するどいめ", d:"きゅうしょ（ダメージ1.5倍）に当たりやすい"},
+  ganbari:{n:"がんばりや", d:"HPが3分の1以下になると こうげきが1.5倍"},
+  maku:{n:"まもりのまく", d:"バトルで さいしょにうけるダメージが半分になる"},
+  monoshiri:{n:"ものしり", d:"もらえるEXPが1.2倍"},
+  toge:{n:"どくのトゲ", d:"こうげきすると 2割で 相手をどくにする"},
+  shibire:{n:"しびれボディ", d:"こうげきすると 2割で 相手をまひさせる"}
+};
+const ABIL_WX = {mizu:"amagumo", hono:"hizashi", iwa:"sunakemuri", koori:"yukigumo", denki:"raiun", kaze:"oikaze", hikari:"aurora", kusa:"hanafubuki"};
+const ABIL_BY_TYPE = {mizu:["kougousei","maku","monoshiri","niramu"], hono:["yaruki","ganbari","surudoi","niramu"], kusa:["kougousei","toge","natsukko"], iwa:["katai","maku","ganbari","niramu"],
+  denki:["shibire","surudoi","yaruki","niramu"], koori:["katai","surudoi","maku"], kaze:["surudoi","natsukko","yaruki","niramu"], hikari:["monoshiri","kougousei","natsukko"]};
+const ABIL_BY_ARCH = {tiger:"niramu", dragon:"niramu", serpent:"niramu", golem:"katai", turtle:"katai", beetle:"katai", fox:"surudoi", bird:"surudoi", bat:"niramu", slime:"kougousei", jelly:"shibire"};
+function abilOf(id){
+  const s=SP[id]; if(!s) return null; if(s.abil && ABIL[s.abil]) return s.abil;
+  const h=fxHash(id+"#ab"), ty=s.type||"mizu", arch=Array.isArray(s.arch)?s.arch[0]:s.arch;
+  if(s.legend || s.mega || s.umega) return ABIL_WX[ty]||"niramu";
+  const r=h%100;
+  if(r<35) return ABIL_WX[ty]||"niramu";
+  if(r<55 && ABIL_BY_ARCH[arch]) return ABIL_BY_ARCH[arch];
+  const L=ABIL_BY_TYPE[ty]||["monoshiri"]; return L[(h>>>7)%L.length];
+}
+const abilName = id => { const a=abilOf(id); return a?ABIL[a].n:""; };
+const hasAb = (id,k) => abilOf(id)===k;
+function wxMult(t){ const w=B&&B.weather&&WEATHER[B.weather]; if(!w||!t) return 1; return t===w.up?1.3:t===w.dn?.8:1; }
+function abilStart(id, side){ /* side: "me" | "wild"。メッセージを返す */
+  if(!B||!id) return ""; B.abDone=B.abDone||{}; const key=side+":"+id; if(B.abDone[key]) return ""; B.abDone[key]=1;
+  const a=abilOf(id); if(!a) return ""; const A=ABIL[a], nm=side==="me"?`<b>${esc(nameOf(id))}</b>`:`${B.trainer?'あいての':'やせいの'} <b>${esc(nameOf(id,B.wild.lv))}</b>`;
+  const head=` ${nm}の とくせい「${esc(A.n)}」！ `;
+  if(A.wx){ if(B.weather===A.wx) return ""; B.weather=A.wx; wxApply(); return head+WEATHER[A.wx].msg; }
+  if(a==="niramu"){
+    if(side==="me"){ const w=wst(); w.atk=Math.max(-2,(w.atk||0)-1); w.def=Math.max(-2,(w.def||0)-1); return head+`相手の こうげきと ぼうぎょが 下がった！`; }
+    const b=myb(); b.atk=Math.max(-2,b.atk-1); b.def=Math.max(-2,b.def-1); return head+`<b>${esc(nameOf(B.lead))}</b>の こうげきと ぼうぎょが 下がった！`;
+  }
+  if(side==="me"){
+    if(a==="yaruki"){ const b=myb(); b.atk=Math.min(2,b.atk+1); return head+"こうげきが 上がった！"; }
+    if(a==="katai"){ const b=myb(); b.def=Math.min(2,b.def+1); return head+"ぼうぎょが 上がった！"; }
+    if(a==="natsukko"){ B.lure=true; return head+"フラスコが 入りやすくなった！"; }
+    if(a==="maku"){ B.maku=true; return head+"まもりのまくに つつまれた！"; }
+  }
+  return "";
+}
+function wxApply(){ const f=document.getElementById("field"); if(!f) return; let l=f.querySelector(".wx"); const W=B&&B.weather&&WEATHER[B.weather];
+  if(!W){ if(l) l.remove(); return; } if(!l){ l=document.createElement("div"); f.insertBefore(l, f.firstChild.nextSibling); } l.className="wx "+W.cls; l.innerHTML=`<span class="wxchip">${esc(W.n)}</span>`; }
+
 function moveFX(k, from="me", big=false, atkId=null){
   try{
     const fd=document.getElementById("field"), me=document.getElementById("meMon"), wd=document.getElementById("wildMon"); if(!fd||!me||!wd) return 0;
@@ -14184,7 +14283,7 @@ function moveFX(k, from="me", big=false, atkId=null){
 function doAttack(k){
   if(typeof k!=="string") k=movesOf(B.lead)[0];
   lockActs();
-  const M=MOVES[k], {m}=dmgOf(k), rl=dmgRoll(), d=Math.max(1, Math.round(dmgOf(k).d*rl.k)), weekUp = M.eff==="week" && SP[B.lead].day===new Date().getDay(); B.power=false;
+  const M=MOVES[k], {m}=dmgOf(k), rl=dmgRoll(hasAb(B.lead,"surudoi")), d=Math.max(1, Math.round(dmgOf(k).d*rl.k)), weekUp = M.eff==="week" && SP[B.lead].day===new Date().getDay(); B.power=false;
   const w=B.wild, wm=document.getElementById("wildMon"), mm=document.getElementById("meMon");
   mm.classList.add("lunge");
   const fxT = moveFX(k, "me", m===2||rl.t==="crit", B.lead);
@@ -14198,9 +14297,12 @@ function doAttack(k){
     if(M.eff==="guard"){ B.guard=true; msg+=' 次にうけるダメージが半分になる！'; }
     if(M.eff==="catch" && w.hp>0){ B.lure=true; msg+=' フラスコが入りやすくなった！'; }
     msg+=applySt(M);
+    if(w.hp>0 && hasAb(B.lead,"toge") && Math.random()<.2){ const ws=wst(); if(!ws.psn){ ws.psn=true; msg+=` とくせい「どくのトゲ」！ 相手は どくに なった！`; } }
+    if(w.hp>0 && hasAb(B.lead,"shibire") && Math.random()<.2){ const ws=wst(); if(!ws.par&&!ws.slp){ ws.par=true; msg+=` とくせい「しびれボディ」！ 相手は まひした！`; } }
+    if(hasAb(B.lead,"kougousei") && useHP()){ const g=healLead(.08); if(g){ msg+=` とくせい「こうごうせい」で HPが${g}回復！`; updMyHP(); } }
     if(w.hp>0){ const pt=psnTick(true); if(pt){ msg+=pt; const r3=w.hp/w.max; bar.className="bar hpbar "+hpClass(r3); bar.firstElementChild.style.width=(r3*100)+"%"; } }
     { const nm=document.querySelector(".info.w .nm"); if(nm){ nm.querySelectorAll(".sttag").forEach(x=>x.remove()); nm.querySelector(".lv").insertAdjacentHTML("beforebegin", stChips(w)); } }
-    if(w.hp<=0){ msg+=` <b>${esc(nameOf(w.id,w.lv))}</b>をたおした！`; B.defeated++; { const k2=w.shiny?2:w.strong?1.5:1; addExp(B.lead,xp(12)*k2); save.party.forEach(id=>{ if(id!==B.lead) addExp(id,xp(6)*k2); }); } setTimeout(()=>wm.classList.add("faint"),350); }
+    if(w.hp<=0){ msg+=` <b>${esc(nameOf(w.id,w.lv))}</b>をたおした！`; B.defeated++; { const k2=w.shiny?2:w.strong?1.5:1; addExp(B.lead,xp(12)*k2*(hasAb(B.lead,"monoshiri")?1.2:1)); save.party.forEach(id=>{ if(id!==B.lead) addExp(id,xp(6)*k2); }); } setTimeout(()=>wm.classList.add("faint"),350); }
     else if(r<=.3) msg+=` よわっている！ フラスコのチャンス！`;
     setLog(msg);
     setTimeout(after, w.hp<=0?1300:1000);
@@ -14319,7 +14421,7 @@ function finishMix(win){
 }
 
 /* ---------- 新しい版のおしらせ（GitHub Pages 版のみ。version.json と比べる） ---------- */
-const APP_VER="20261213233239";
+const APP_VER="20261214102914";
 function checkUpdate(){
   if(APP_VER.startsWith("__") || !/^https?:/.test(location.protocol)) return;
   fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
