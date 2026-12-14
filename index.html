@@ -11212,7 +11212,7 @@ function wildLv(base, boss){ return enemyLv(base, boss).lv; }
 /* 強い相手ほど EXP が多い */
 const xp = n => Math.round(n*(1+((B&&B.wild)?B.wild.lv:1)/15));
 
-const APP_NO = "v96";
+const APP_NO = "v97";
 let save = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===2){ for(const [id,o] of Object.entries(s.owned)) if(o.form==null && SP[id]) o.form = formIdx(id,o.lv); if(!s.wrongEver) s.wrongEver=Object.fromEntries(Object.keys(s.wrong||{}).map(k=>[k,1])); cleanGone(s); return s; } }catch(e){}
@@ -13753,11 +13753,11 @@ function startBattle(uid, sid){
     const all=[]; u.stages.forEach(s=>s.qs.forEach((q,i)=>all.push({q,key:qKey(u.id,s.id,i)})));
     queue = shuffle(all).slice(0,10); pool=[u.legend]; name="でんせつのすみか"; lvBase=14;
   }else if(sid==="review"){
-    queue=[]; u.stages.forEach(s=>s.qs.forEach((q,i)=>{const k=qKey(u.id,s.id,i); if(save.wrong[k]) queue.push({q,key:k});}));
+    queue=[]; u.stages.forEach(s=>s.qs.forEach((q,i)=>{const k=qKey(u.id,s.id,i); if(save.wrong[k]) queue.push({q,key:k});})); queue=shuffle(queue);
     pool = Object.keys(u.monsters).filter(k=>k!==u.legend); name="ニガテの森"; lvBase=4;
   }else{
     const s=u.stages[sIdx];
-    queue = s.qs.map((q,i)=>({q,key:qKey(u.id,s.id,i)})); pool=s.wild; name=s.name; lvBase=2+sIdx*2;
+    queue = shuffle(s.qs.map((q,i)=>({q,key:qKey(u.id,s.id,i)}))); /* v97: 「ルートごとの問題の出る順はバラバラにしてほしい」 */ pool=s.wild; name=s.name; lvBase=2+sIdx*2;
   }
   const colBefore = prefLevels();
   B = {colBefore, u, sid, name, queue, yb:ybFor(uid)||null, total:queue.length, pool, lvBase, hearts:MAX_HP, lead:save.party[0],
@@ -14433,7 +14433,7 @@ function finishMix(win){
 }
 
 /* ---------- 新しい版のおしらせ（GitHub Pages 版のみ。version.json と比べる） ---------- */
-const APP_VER="20261214104511";
+const APP_VER="20261214110137";
 function checkUpdate(){
   if(APP_VER.startsWith("__") || !/^https?:/.test(location.protocol)) return;
   fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
