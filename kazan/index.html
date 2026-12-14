@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>火山・地震クエスト</title>
+<meta name="claude:search" content="理科「火山・地震」を楽しく覚える小学生向けの学習ゲーム。落ちてくる岩石や用語を「火山岩・深成岩」「震源・震度」「P波・S波」などの箱にすばやく仕分けるラッシュゲームと、サイコロをふって火山の島のマスの問題に答えるすごろくが遊べる。夕焼けの火山と溶岩の赤・オレンジの画面。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff3e8,#22140f);--card:light-dark(#ffffff,#33211a);--ink:light-dark(#2a1a12,#fbeee6);--mute:light-dark(#7a5a4a,#cfb2a2);--ice:light-dark(#6b3fa0,#b48ae6);--red:#e0441f;--grn:#2e9d5b;--line:light-dark(#2a1a12,#f0d6c6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:720px;margin:0 auto;padding:12px 14px 40px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{position:relative;overflow:hidden;background:linear-gradient(180deg,#3b1d4a 0%,#c4472b 55%,#f7b267 100%);color:#2a1206;padding:22px 16px 70px;text-align:center}
+.hero h1{margin:0;font-size:clamp(34px,8vw,52px);line-height:1.05;font-weight:800;color:#fff;text-shadow:0 3px 0 #6b1d12}
+.hero p{margin:8px 0 0;font-weight:800;color:#fff3e0}
+.hero svg{position:absolute;left:0;bottom:0;width:100%;height:80px}
+.snow{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#ffb347 2px,transparent 2.6px),radial-gradient(rgba(255,120,60,.8) 1.4px,transparent 2px);background-size:46px 46px,30px 30px;animation:sn 5s linear infinite}
+@keyframes sn{to{background-position:-10px -92px,8px -60px}}
+</style>
+<header class="hero"><div class="snow"></div>
+<h1>火山・地震クエスト</h1><p>理科 第14回「火山・地震」</p>
+<svg viewBox="0 0 400 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 80 L130 30 L150 22 L170 22 L190 30 L320 80Z" fill="#4a2a20"/><path d="M150 22 C155 30 165 30 170 22 L180 38 C170 46 150 46 140 38Z" fill="#ff7a2f"/><path d="M0 64 C90 54 160 62 220 66 C290 70 350 56 400 62 L400 80 L0 80Z" fill="var(--bg)"/></svg>
+</header>
+
+<style>
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:-30px;position:relative}
+.mcard{background:var(--card);border:3px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 5px 0 var(--line);text-align:left}
+.mcard h2{margin:0 0 4px;font-size:24px}
+.mcard p{margin:0 0 10px;color:var(--mute);font-size:14px}
+.sets{display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:3px solid var(--line);border-radius:14px;background:var(--card);padding:10px 14px;font-weight:800;min-height:44px;box-shadow:0 3px 0 var(--line)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.btn.go{background:var(--red);color:#fff}
+.btn.ice{background:var(--ice);color:#fff}
+.best{display:block;font-size:12px;color:var(--mute);font-weight:500}.btn.ice .best,.btn.go .best{color:#eaf4ff}
+</style>
+<main class="wrap">
+<section id="menu" class="menu">
+ <div class="mcard"><h2>🌋 仕分けラッシュ</h2><p>落ちてくる岩石やことばを、正しい箱へタップ！ 3回まちがえるとおしまい。れんぞく正解でコンボ。</p><div class="sets" id="sets"></div></div>
+ <div class="mcard"><h2>🎲 火山の島すごろく</h2><p>サイコロをふって、止まったマスの問題に答えよう。地震ナマズより先にゴールできるかな？</p><button class="btn go" id="sgStart">すごろくをはじめる<span class="best" id="sgBest"></span></button></div>
+</section>
+
+<style>
+.game{margin-top:14px}
+.hud{display:flex;justify-content:space-between;align-items:center;font-weight:800;gap:8px;flex-wrap:wrap}
+.lives{color:var(--red);letter-spacing:2px}
+.field{position:relative;height:300px;margin:10px 0;border:3px solid var(--line);border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#ffd9b8,#fff4ea 70%,#fff)}
+:root[data-theme=dark] .field,.dk .field{background:linear-gradient(180deg,#22476b,#2d5677 70%,#3b6b8f)}
+.fall{position:absolute;left:50%;top:-80px;transform:translateX(-50%);background:#fff;color:#2a1a12;border:3px solid #2a1a12;border-radius:18px;padding:10px 16px;font-size:22px;font-weight:800;width:max-content;max-width:92%;text-align:center;line-height:1.3;box-shadow:0 4px 0 #2a1a12}
+.fall small{display:block;font-size:12px;color:#5b6f84;font-weight:500;text-align:center}
+.qlab{position:absolute;top:8px;left:0;right:0;text-align:center;font-weight:800;font-size:14px;color:#9a3412}
+.msg{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(255,255,255,.95);color:#1b2a3a;border:3px solid var(--red);border-radius:14px;padding:8px 10px;font-size:15px;font-weight:800;text-align:center}
+.msg.ok{border-color:var(--grn)}
+.bins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bins.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bin{border:3px solid var(--line);border-radius:16px;padding:14px 6px;font-size:18px;font-weight:800;min-height:64px;box-shadow:0 4px 0 var(--line);background:var(--card)}
+.bin:active{transform:translateY(2px)}
+.b0{background:#ffe0a8;color:#3b2a00}.b1{background:#c9f0c9;color:#0f3a1a}.b2{background:#cfe3ff;color:#0e2c55}.b3{background:#ffd0dc;color:#4a0f20}
+.combo{color:var(--red)}
+.over{text-align:center;background:var(--card);border:3px solid var(--line);border-radius:20px;padding:18px;margin-top:12px}
+.over h2{margin:0;font-size:32px}
+.over ul{text-align:left;font-size:14px;padding-left:20px}
+</style>
+<section id="rush" class="game hide">
+ <div class="hud"><span id="rSet"></span><span>スコア <b id="rScore">0</b> <span class="combo" id="rCombo"></span></span><span class="lives" id="rLives"></span></div>
+ <div class="field" id="rField"><div class="qlab" id="rQ"></div><div class="fall" id="rFall"></div><div class="msg hide" id="rMsg"></div></div>
+ <div class="bins" id="rBins"></div>
+ <div class="over hide" id="rOver"></div>
+</section>
+
+<style>
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0;padding:10px;border:3px solid var(--line);border-radius:20px;background:linear-gradient(180deg,#ffd9b8,#fff)}
+:root[data-theme=dark] .board{background:linear-gradient(180deg,#22476b,#2d5677)}
+.sq{position:relative;aspect-ratio:1;border:2.5px solid #1b2a3a;border-radius:12px;background:#fff;color:#1b2a3a;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:800;text-align:center;line-height:1.1}
+.sq b{font-size:15px}
+.sq.star{background:#fff3b0}.sq.storm{background:#d7d9e8}.sq.jump{background:#c9f0c9}.sq.goal{background:var(--red);color:#fff}.sq.start{background:#cfe3ff}.sq.den{background:#ffe0c2}
+.tok{position:absolute;width:42%;aspect-ratio:1;border-radius:50%;border:2.5px solid #1b2a3a;font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:800;transition:all .3s}
+.tok.me{background:var(--ice);color:#fff;left:4%;bottom:4%}
+.tok.bear{background:#5b6b3a;color:#fff;right:4%;top:4%}
+.sgbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.die{width:60px;height:60px;border:3px solid var(--line);border-radius:14px;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800}
+.die.roll{animation:dr .5s}
+@keyframes dr{0%{transform:rotate(0)}50%{transform:rotate(200deg) scale(1.15)}100%{transform:rotate(360deg)}}
+.log{font-size:14px;font-weight:800;min-height:2.6em}
+.qbox{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:12px;margin-top:8px}
+.qbox p{margin:0 0 8px;font-weight:800;font-size:17px}
+.ch{display:flex;flex-direction:column;gap:8px}
+.ch button{border:3px solid #c9d6e6;border-radius:12px;background:var(--card);padding:10px 12px;text-align:left;font-size:15px;min-height:44px}
+.ch button.on{border-color:var(--ice);background:light-dark(#e3f0ff,#20406a);font-weight:800}
+.ch button.ok{border-color:var(--grn);background:light-dark(#dff6e6,#1e4a30)}
+.ch button.ng{border-color:var(--red);background:light-dark(#ffe3e3,#4a1e1e)}
+.ex{font-size:14px;color:var(--mute);margin-top:8px}
+</style>
+<section id="sg" class="game hide">
+ <div class="hud"><span>🎲 火山の島すごろく</span><span id="sgTurn"></span><button class="btn" id="sgQuit">やめる</button></div>
+ <div class="board" id="board"></div>
+ <div class="sgbar"><div class="die" id="die">?</div><button class="btn go" id="roll">サイコロをふる</button><div class="log" id="sgLog">サイコロをふってスタート！</div></div>
+ <div id="sgQ"></div>
+ <div class="over hide" id="sgOver"></div>
+</section>
+<p class="ex" style="text-align:center;margin-top:24px">問題は「理科クエスト」の第14回「火山・地震」とおなじ内容です。</p>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const store={get(k,d){try{const v=localStorage.getItem("kazan_"+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem("kazan_"+k,JSON.stringify(v));}catch(e){}}};
+
+/* ---------- 仕分けラッシュのデータ ---------- */
+const SETS=[
+ {id:"rock",n:"火成岩",q:"火山岩？ 深成岩？",bins:["火山岩","深成岩"],items:[
+  ["リュウモン岩",0],["アンザン岩",0],["ゲンブ岩",0],["カコウ岩",1],["センリョク岩",1],["ハンレイ岩",1],
+  ["はん状組織",0,"小さなつぶの中に大きなつぶがちらばる"],["等粒状組織",1,"大きな結しょうがほぼそろっている"],["地表近くで急に冷えた",0],["地下深くでゆっくり冷えた",1],["大きな結しょうがそろって見える",1]]},
+ {id:"color",n:"岩石の色",q:"どんな色の岩石？",bins:["白っぽい","中間","黒っぽい"],items:[
+  ["リュウモン岩",0,"火山岩の白っぽいもの"],["カコウ岩",0,"深成岩の白っぽいもの"],["アンザン岩",1],["センリョク岩",1],["ゲンブ岩",2,"火山岩の黒っぽいもの"],["ハンレイ岩",2]]},
+ {id:"shape",n:"火山の形",q:"どの形の火山？",bins:["ドーム型","円すい形","平たい形"],items:[
+  ["昭和新山",0],["富士山",1],["マウナロア山（ハワイ）",2],["ねばりけが強いよう岩",0],["ねばりけが弱いよう岩",2],["はげしいふん火",0],["おだやかなふん火",2],
+  ["よう岩と火山灰がかわるがわる重なる",1,"成層火山ともいう"],["二酸化ケイ素が多いマグマ",0,"二酸化ケイ素が多いほどねばりけが強い"],["温度が高いマグマ",2,"温度が高いほどねばりけが弱い"]]},
+ {id:"quake",n:"地震のことば",q:"どのことば？",bins:["震源","震央","マグニチュード","震度"],items:[
+  ["地震が発生した地下の場所",0],["震源の真上の地表の地点",1],["地震そのものの大きさ（エネルギー）",2],["ある地点でのゆれの大きさ",3],["0〜7の10段階",3,"5と6には弱・強がある"],["ふつう震源に近いほど大きい",3]]},
+ {id:"wave",n:"P波・S波",q:"P波？ S波？",bins:["P波","S波"],items:[
+  ["はじめに伝わる速い波",0],["あとから伝わるおそい波",1],["初期び動",0,"はじめのカタカタという小さなゆれ"],["主要動",1,"あとのグラグラという大きなゆれ"],["カタカタと小さなゆれ",0],["グラグラと大きなゆれ",1],["緊急地震速報が震源の近くでとらえる波",0]]},
+ {id:"saigai",n:"災害とめぐみ",q:"どれのなかま？",bins:["地震の災害","火山の災害","火山のめぐみ"],items:[
+  ["津波",0],["液状化現象",0,"地面が急にやわらかくなり、どろ水がふき出す"],["断層のずれ",0],["よう岩で道路がうもれる",1],["火山灰がつもる",1],["火山ガス",1],["温泉",2],["地熱発電",2,"使ってもなくならない再生可能エネルギー"]]}
+];
+const MIX={id:"mix",n:"ぜんぶミックス"};
+
+$("sets").innerHTML=[...SETS,MIX].map(s=>`<button class="btn ${s.id==="mix"?"ice":""}" data-set="${s.id}">${esc(s.n)}<span class="best">ハイスコア ${store.get("best_"+s.id,0)}</span></button>`).join("");
+
+let R=null;
+function show(id){ for(const x of ["menu","rush","sg"]) $(x).classList.toggle("hide",x!==id); window.scrollTo(0,0); }
+function rushStart(sid){
+  let deck=[];
+  if(sid==="mix"){ for(const s of SETS) for(const it of s.items) deck.push({set:s,it}); deck=shuffle(deck).slice(0,20); }
+  else { const s=SETS.find(x=>x.id===sid); deck=shuffle(s.items.map(it=>({set:s,it}))); while(deck.length<12) deck=deck.concat(shuffle(s.items.map(it=>({set:s,it})))); deck=deck.slice(0,Math.max(12,s.items.length)); }
+  R={sid,deck,i:0,score:0,combo:0,best:0,lives:3,miss:[],y:-80,speed:0.9,busy:false,raf:0,name:(sid==="mix"?MIX:SETS.find(s=>s.id===sid)).n};
+  $("rOver").classList.add("hide"); $("rBins").classList.remove("hide"); $("rField").classList.remove("hide");
+  show("rush"); rushNext();
+}
+function rushNext(){
+  if(!R) return;
+  if(R.i>=R.deck.length||R.lives<=0) return rushEnd();
+  const {set,it}=R.deck[R.i];
+  $("rSet").textContent=`${R.name}　${R.i+1}/${R.deck.length}`;
+  $("rQ").textContent=set.q;
+  $("rFall").innerHTML=`${esc(it[0])}<small>${esc(set.n)}</small>`;
+  $("rBins").className="bins"+(set.bins.length===3?" n3":"");
+  $("rBins").innerHTML=set.bins.map((b,k)=>`<button class="bin b${k}" data-bin="${k}">${esc(b)}</button>`).join("");
+  $("rMsg").classList.add("hide");
+  R.y=-70; R.busy=false; R.t0=performance.now();
+  hud(); cancelAnimationFrame(R.raf); R.raf=requestAnimationFrame(tick);
+}
+function hud(){ $("rScore").textContent=R.score; $("rCombo").textContent=R.combo>1?`${R.combo}コンボ！`:""; $("rLives").textContent="❤".repeat(R.lives)+"♡".repeat(3-R.lives); }
+function tick(now){
+  if(!R||R.busy) return;
+  const H=$("rField").clientHeight, dt=Math.min(50,now-(R.last||now)); R.last=now;
+  R.y+=R.speed*dt*0.06*(1+R.i*0.04);
+  $("rFall").style.top=R.y+"px";
+  if(R.y>H-60){ judgeRush(-1); return; }
+  R.raf=requestAnimationFrame(tick);
+}
+function judgeRush(k){
+  if(!R||R.busy) return; R.busy=true; R.last=0;
+  const {set,it}=R.deck[R.i], ok=k===it[1], m=$("rMsg");
+  if(ok){ R.combo++; R.best=Math.max(R.best,R.combo); R.score+=10+Math.min(20,(R.combo-1)*2); m.className="msg ok"; m.textContent=`○ せいかい！ ${it[0]} → ${set.bins[it[1]]}`; }
+  else { R.combo=0; R.lives--; R.miss.push({set,it}); m.className="msg"; m.textContent=`${k<0?"時間切れ！ ":"× "}${it[0]}は「${set.bins[it[1]]}」${it[2]?"："+it[2]:""}`; }
+  hud(); R.i++; setTimeout(rushNext, ok?550:1700);
+}
+function rushEnd(){
+  cancelAnimationFrame(R.raf);
+  const key="best_"+R.sid, old=store.get(key,0), nb=R.score>old; if(nb) store.set(key,R.score);
+  $("rBins").classList.add("hide"); $("rField").classList.add("hide");
+  const o=$("rOver"); o.classList.remove("hide");
+  o.innerHTML=`<h2>${R.lives>0?"クリア！":"ゲームオーバー"}</h2><p><b style="font-size:26px">${R.score}点</b>　さいだい ${R.best}コンボ${nb?"<br>🏆 ハイスコアこうしん！":`<br>ハイスコア ${Math.max(old,R.score)}`}</p>
+   ${R.miss.length?`<p style="margin:6px 0 0;font-weight:800">まちがえたもの</p><ul>${R.miss.map(({set,it})=>`<li><b>${esc(it[0])}</b> → ${esc(set.bins[it[1]])}${it[2]?"（"+esc(it[2])+"）":""}</li>`).join("")}</ul>`:"<p>ノーミス！ すごい！</p>"}
+   <div class="sets" style="justify-content:center"><button class="btn go" id="rAgain">もう一度</button><button class="btn" id="rHome">メニューへ</button></div>`;
+  const sid=R.sid; $("rAgain").onclick=()=>rushStart(sid); $("rHome").onclick=home;
+  refreshBest();
+}
+function home(){ if(R){ cancelAnimationFrame(R.raf); R=null; } SG=null; show("menu"); refreshBest(); }
+function refreshBest(){ document.querySelectorAll("[data-set] .best").forEach(b=>{ const id=b.parentNode.dataset.set; b.textContent="ハイスコア "+store.get("best_"+id,0); }); const sb=store.get("sg_best",0); $("sgBest").textContent=sb?`いちばん少ないターン ${sb}`:""; }
+$("sets").addEventListener("click",e=>{ const b=e.target.closest("[data-set]"); if(b) rushStart(b.dataset.set); });
+$("rBins").addEventListener("click",e=>{ const b=e.target.closest("[data-bin]"); if(b) judgeRush(+b.dataset.bin); });
+
+/* ---------- すごろく ---------- */
+const QS=[{"q": "今もふん火を続けている火山や、過去1万年以内にふん火したことのある火山を何という？", "c": ["活火山", "休火山", "死火山", "火山帯"], "a": 0, "e": "このような火山を活火山といいます。", "note": ""}, {"q": "日本の活火山の数は、いくつ？（この教材の数）", "c": ["111", "約1500", "47", "11"], "a": 0, "e": "日本には活火山が多く、その数は111です。世界では約1500の活火山が確認されています。", "note": ""}, {"q": "地球の地下深くで、岩石の一部がどろどろにとけたものを何という？", "c": ["マグマ", "よう岩", "火山灰", "火山ガス"], "a": 0, "e": "とけたじょうたいの岩石をマグマといい、マグマが地表におし出されるとふん火が起こります。", "note": ""}, {"q": "マグマが液体状のまま地表にふき出したものや、それが固まったものを何という？", "c": ["よう岩", "火山だん", "火山灰", "マグマだまり"], "a": 0, "e": "これをよう岩といいます。", "note": ""}, {"q": "火山ガスのほとんどは何？", "c": ["水蒸気", "二酸化炭素", "酸素", "二酸化いおう"], "a": 0, "e": "火山ガスのほとんどは水蒸気です。二酸化炭素や二酸化いおうなどもふくまれています。", "note": ""}, {"q": "マグマの温度が高いほど、ねばりけはどうなる？", "c": ["弱くなる", "強くなる", "変わらない"], "a": 0, "e": "マグマの温度が高いものほどねばりけが弱く、低いものほどねばりけが強くなります。", "note": ""}, {"q": "マグマにふくまれる「二酸化ケイ素」が多いほど、ねばりけはどうなる？", "c": ["強くなる", "弱くなる", "変わらない"], "a": 0, "e": "二酸化ケイ素という物質が多いほど、ねばりけは強くなります。", "note": ""}, {"q": "ねばりけの強いよう岩でできる、もりあがった形の火山は？", "c": ["ドーム型の火山", "円すい形の火山", "平たい形の火山"], "a": 0, "e": "ねばりけの強いよう岩でできるドーム型の火山は、はげしいふん火をします。", "note": ""}, {"q": "ねばりけの弱いよう岩でできる、うすく広がった火山はどんなふん火をする？", "c": ["おだやかなふん火", "はげしいふん火", "ふん火しない"], "a": 0, "e": "平たい形の火山はねばりけの弱いよう岩でできていて、おだやかなふん火をします。", "note": ""}, {"q": "よう岩の層と、火山灰や火山れきの層がかわるがわる重なってできている火山の形は？", "c": ["円すい形（成層火山）", "ドーム型", "平たい形"], "a": 0, "e": "ねばりけが中程度のよう岩によってできる円すい形の火山（成層火山）です。", "note": ""}, {"q": "マグマが冷え固まってできた岩石を何という？", "c": ["火成岩", "よう岩", "火山灰", "マグマ"], "a": 0, "e": "マグマが冷え固まってできた岩石を火成岩といい、でき方によって火山岩と深成岩に分けられます。", "note": ""}, {"q": "マグマが地表や地表近くで「急に」冷やされてできる火成岩は？", "c": ["火山岩", "深成岩"], "a": 0, "e": "地表近くで急に冷やされると、結しょうが大きく成長せず火山岩になります。", "note": ""}, {"q": "マグマが地下の深いところで「ゆっくり」冷やされてできる火成岩は？", "c": ["深成岩", "火山岩"], "a": 0, "e": "地下深くでゆっくり冷やされると、結しょうが大きく育ち、深成岩になります。", "note": ""}, {"q": "小さなつぶの中に大きなつぶがちらばっている、火山岩のつくりを何という？", "c": ["はん状組織", "等粒状組織", "地層", "結しょう"], "a": 0, "e": "火山岩のつくりをはん状組織といいます。", "note": ""}, {"q": "大きな結しょうがほぼそろっている、深成岩のつくりを何という？", "c": ["等粒状組織", "はん状組織", "火山れき", "マグマだまり"], "a": 0, "e": "深成岩のつくりを等粒状組織といいます。", "note": ""}, {"q": "大きい結しょうがそろって見られるのは、火山岩・深成岩のどちら？", "c": ["深成岩", "火山岩"], "a": 0, "e": "深成岩はゆっくり冷えるので、結しょうが大きく、大きさもほぼそろっています。", "note": ""}, {"q": "火山岩の結しょうが大きく成長しないのはなぜ？", "c": ["マグマが急に冷やされたから", "マグマがゆっくり冷やされたから", "水にとけたから", "火山灰がつもったから"], "a": 0, "e": "地表近くで急に冷やされるため、結しょうが大きく成長しません。", "note": ""}, {"q": "火山岩を全部えらぼう。", "c": ["リュウモン岩", "アンザン岩", "ゲンブ岩", "カコウ岩", "センリョク岩", "ハンレイ岩"], "a": [0, 1, 2], "e": "火山岩：リュウモン岩・アンザン岩・ゲンブ岩。深成岩：カコウ岩・センリョク岩・ハンレイ岩。", "m": 1}, {"q": "深成岩を全部えらぼう。", "c": ["カコウ岩", "センリョク岩", "ハンレイ岩", "リュウモン岩", "アンザン岩", "ゲンブ岩"], "a": [0, 1, 2], "e": "深成岩はカコウ岩・センリョク岩・ハンレイ岩です。", "m": 1}, {"q": "火山岩のうち、黒っぽい色をしている岩石は？", "c": ["ゲンブ岩", "リュウモン岩", "アンザン岩"], "a": 0, "e": "火山岩は白っぽいほうからリュウモン岩・アンザン岩・ゲンブ岩です。", "note": ""}, {"q": "深成岩のうち、白っぽい色をしている岩石は？", "c": ["カコウ岩", "センリョク岩", "ハンレイ岩"], "a": 0, "e": "深成岩は白っぽいほうからカコウ岩・センリョク岩・ハンレイ岩です。", "note": ""}, {"q": "形がわからないほど小さなつぶの中に大きなつぶがちらばり、白っぽい色をした火成岩は？", "c": ["リュウモン岩", "カコウ岩", "ハンレイ岩", "ゲンブ岩"], "a": 0, "e": "はん状組織なので火山岩、そのうち白っぽいのはリュウモン岩です。", "note": ""}, {"q": "地震が発生した地下の場所を何という？", "c": ["震源", "震央", "震度", "マグマ"], "a": 0, "e": "地震が発生した場所を震源といいます。", "note": ""}, {"q": "震源の真上の地表の地点を何という？", "c": ["震央", "震源", "火口", "断層"], "a": 0, "e": "震源の真上の地表を震央といいます。", "note": ""}, {"q": "地震そのものの大きさ（エネルギー）を表すものは？", "c": ["マグニチュード", "震度", "初期び動", "ハザードマップ"], "a": 0, "e": "地震そのものの大きさはマグニチュード（記号M）で表されます。", "note": ""}, {"q": "ある地点でのゆれの大きさを表すものは？", "c": ["震度", "マグニチュード", "震源", "震央"], "a": 0, "e": "ある地点のゆれの大きさは震度で表されます。", "note": ""}, {"q": "日本の震度は、0〜7の何段階？", "c": ["10段階", "8段階", "7段階", "12段階"], "a": 0, "e": "0・1・2・3・4・5弱・5強・6弱・6強・7の10段階です。", "note": ""}, {"q": "ふつう、震源に近いほど震度はどうなる？", "c": ["大きくなる", "小さくなる", "変わらない"], "a": 0, "e": "ふつう、震源に近いほど震度は大きくなります。", "note": ""}, {"q": "地震が起こると、はじめに伝わる速い波を何という？", "c": ["P波", "S波", "津波", "主要動"], "a": 0, "e": "震源から速い波（P波）とおそい波（S波）が同時に発生し、先に速いP波が伝わります。", "note": ""}, {"q": "地震で「はじめにカタカタと小さくゆれ、そのあとグラグラと大きくゆれた」。あとの大きなゆれを何という？", "c": ["主要動", "初期び動", "余震", "津波"], "a": 0, "e": "小さなゆれが初期び動（P波）、あとの大きなゆれが主要動（S波）です。", "note": ""}, {"q": "地震計で、地面がゆれてもほとんど動かない部分は？", "c": ["おもりとペン", "支柱", "回転ドラム（記録紙）", "台"], "a": 0, "e": "地震計がゆれても、ばねでつるしたおもりとペンは動かないので、記録紙にゆれを記録できます。", "note": ""}, {"q": "地震計の記録で、初期び動が6時35分44秒、主要動が6時35分46秒に始まった。初期び動が続いたのは何秒？", "c": ["2秒", "4秒", "44秒", "46秒"], "a": 0, "e": "46−44＝2秒。初期び動が始まってから主要動が始まるまでの時間です。", "note": ""}, {"q": "同じ地震を2つの地点で観測した。A地点はB地点より早くゆれ始め、ゆれも大きかった。わかることは？", "c": ["A地点のほうが震源に近く、震度が大きい", "B地点のほうが震源に近く、震度が大きい", "A地点のほうが震源から遠く、震度が小さい", "マグニチュードがA地点だけ大きい"], "a": 0, "e": "震源に近い地点ほど早くゆれ始め、ふつう震度も大きくなります。マグニチュードは地震そのものの大きさなので、地点によって変わりません。", "note": ""}, {"q": "震源からのきょりが遠いほど、初期び動の続く時間はどうなる？", "c": ["長くなる", "短くなる", "変わらない"], "a": 0, "e": "P波とS波は速さがちがうので、震源から遠いほど2つの波のとう着の差が大きくなり、初期び動が長くなります。", "note": ""}, {"q": "海底を震源とした地震によって起こることがある大きな波を何という？", "c": ["津波", "高潮", "液状化現象", "火さい流"], "a": 0, "e": "津波は海岸地方に大きなひ害をもたらすことがあります。", "note": ""}, {"q": "津波の発生が予想されるときに発表されるものは？", "c": ["津波警報や津波注意報", "ハザードマップ", "震度", "マグニチュード"], "a": 0, "e": "海底を震源とする地震が発生し、津波が予想されるときは津波警報や津波注意報が発表されます。", "note": ""}, {"q": "地震のゆれで地面が急にやわらかくなり、建物がかたむいたり、どろ水がふき出したりする現象は？", "c": ["液状化現象", "津波", "火山灰", "断層"], "a": 0, "e": "これを液状化現象といいます。", "note": ""}, {"q": "火山のふん火による災害として正しいものは？", "c": ["よう岩や火山灰で建物や道路がうもれる", "地面が液状化する", "海に津波が起こる", "雪がふる"], "a": 0, "e": "流れ出たよう岩やふき出した火山灰によって建物や道路がうもれたり、農作物がひ害を受けたりします。", "note": ""}, {"q": "P波を震源の近くでとらえて分析し、S波のとう着時こくや震度を予測して早く知らせるしくみは？", "c": ["緊急地震速報", "ハザードマップ", "津波注意報", "地震計"], "a": 0, "e": "緊急地震速報は、大きなゆれ（主要動）が来る前にそなえられるように知らせるしくみです。", "note": ""}, {"q": "災害のひ害の大きさやはん囲、ひなん経路、ひなん場所などを地図に表したものは？", "c": ["ハザードマップ", "天気図", "地形図", "緊急地震速報"], "a": 0, "e": "ハザードマップは、地域の自治体などが作成しています。", "note": ""}, {"q": "火山のめぐみを全部えらぼう。", "c": ["温泉", "地熱発電", "津波", "液状化現象"], "a": [0, 1], "e": "火山のある地いきには地面の熱で温められた温泉が多く、地熱発電も行われています。", "m": 1}, {"q": "地熱のように、使ってもなくならないエネルギーを何という？", "c": ["再生可能エネルギー", "化石燃料", "火山ガス", "マグマ"], "a": 0, "e": "地熱は使ってもなくならない再生可能エネルギーとして注目されています。", "note": ""}, {"q": "地球の表面にある、板状の岩石の層を何という？", "c": ["プレート", "断層", "マグマ", "地層"], "a": 0, "e": "地球の表面は十数まいのプレートが組み合わさってできており、少しずつ移動しています。", "note": ""}, {"q": "日本列島付近に集まっているプレートを全部えらぼう。", "c": ["ユーラシアプレート", "北アメリカプレート", "太平洋プレート", "フィリピン海プレート", "アフリカプレート"], "a": [0, 1, 2, 3], "e": "日本列島付近には4つのプレートが集まっています。", "m": 1}, {"q": "日本列島付近では、海洋プレートはどのように動いている？", "c": ["大陸プレートの下にしずみこむ", "大陸プレートの上に乗り上げる", "動いていない", "空に向かってもり上がる"], "a": 0, "e": "海洋プレートは大陸プレートの下にしずみこむように動いています。", "note": ""}, {"q": "地下の浅いところで大地震が起こったときに、地表に残る大地のずれを何という？", "c": ["断層", "プレート", "震央", "火口"], "a": 0, "e": "このずれを断層といい、そのあともくり返しずれていくことがあります。", "note": ""}, {"q": "近年、ふん火活動をくり返している火山はどれ？", "c": ["浅間山", "富士山", "白山", "磐梯山"], "a": 0, "e": "有珠山・浅間山・御嶽山・伊豆大島（三原山）・三宅島・阿蘇山・桜島などは、近年ふん火活動をくり返しています。富士山・白山・磐梯山はふん火の可能性が考えられる火山です。", "note": ""}];
+const N=25;
+const SQ=Array.from({length:N},(_,i)=> i===0?{t:"start",l:"スタート"} : i===N-1?{t:"goal",l:"ゴール"} : [4,11,17,21].includes(i)?{t:"star",l:"★ボーナス"} : [7,15,20].includes(i)?{t:"storm",l:"ふん火"} : [9,18].includes(i)?{t:"jump",l:"温泉"} : i===13?{t:"den",l:"ひなん所"} : {t:"q",l:"もんだい"});
+const ORDER=[0,1,2,3,4,9,8,7,6,5,10,11,12,13,14,19,18,17,16,15,20,21,22,23,24]; /* じぐざぐの道 */
+let SG=null;
+function sgStart(){ SG={me:0,bear:0,turn:0,qi:shuffle(QS.map((_,i)=>i)),qn:0,busy:false,sleep:0,ok:0,ng:0,miss:[]}; $("sgOver").classList.add("hide"); $("sgQ").innerHTML=""; $("roll").disabled=false; $("sgLog").textContent="サイコロをふってスタート！"; show("sg"); drawBoard(); }
+function drawBoard(){
+  const cells=Array(N); ORDER.forEach((pos,cell)=>cells[cell]=pos);
+  $("board").innerHTML=cells.map(pos=>{ const s=SQ[pos]; return `<div class="sq ${s.t}"><b>${pos===0||pos===N-1?"":pos}</b>${esc(s.l)}${SG.me===pos?'<span class="tok me">なお</span>':''}${SG.bear===pos?'<span class="tok bear">ナマズ</span>':''}</div>`; }).join("");
+  $("sgTurn").textContent=`ターン ${SG.turn}`;
+}
+function nextQ(){ const i=SG.qi[SG.qn%SG.qi.length]; SG.qn++; return QS[i]; }
+function roll(){
+  if(!SG||SG.busy) return; SG.busy=true; SG.turn++; $("roll").disabled=true;
+  const d=1+Math.floor(Math.random()*6), die=$("die"); die.classList.remove("roll"); void die.offsetWidth; die.classList.add("roll"); die.textContent=d;
+  setTimeout(()=>{ SG.me=Math.min(N-1,SG.me+d); drawBoard(); land(); },500);
+}
+function land(){
+  const s=SQ[SG.me];
+  if(SG.me>=N-1) return sgEnd(true);
+  if(s.t==="storm"){ SG.me=Math.max(0,SG.me-2); $("sgLog").textContent="ふん火だ！ 火山灰で2マスもどされた…"; drawBoard(); return bearTurn(); }
+  if(s.t==="jump"){ SG.me=Math.min(N-1,SG.me+2); $("sgLog").textContent="温泉で元気いっぱい！ 2マスすすむ！"; drawBoard(); if(SG.me>=N-1) return sgEnd(true); }
+  if(s.t==="den"){ $("sgLog").textContent="ひなん所でひと休み。ナマズが目をさました！"; SG.sleep=0; return bearTurn(); }
+  ask(s.t==="star");
+}
+function ask(star){
+  const q=nextQ(), multi=!!q.m, sel=new Set(), ord=shuffle(q.c.map((_,j)=>j));
+  $("sgLog").textContent=star?"★ボーナスマス！ 正解で3マスすすむ！":"問題に答えよう！ まちがえると2マスもどる";
+  const box=$("sgQ");
+  const render=(done)=>{ box.innerHTML=`<div class="qbox"><p>${esc(q.q)}</p>${q.note?`<div class="ex">${esc(q.note)}</div>`:""}${multi?'<div class="ex">あてはまるものを ぜんぶ えらぼう</div>':""}
+    <div class="ch">${ord.map(j=>{ let c=sel.has(j)?"on":""; if(done){ const right=multi?q.a.includes(j):j===q.a; c=right?"ok":sel.has(j)?"ng":""; } return `<button data-j="${j}" class="${c}" ${done?"disabled":""}>${esc(q.c[j])}</button>`; }).join("")}</div>
+    ${!done&&multi?'<button class="btn go" id="sgAns" style="margin-top:8px;width:100%">これで答える</button>':""}${done?`<div class="ex">${esc(q.e||"")}</div><button class="btn ice" id="sgNext" style="margin-top:8px;width:100%">つぎへ</button>`:""}</div>`;
+    box.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>{ const j=+b.dataset.j; if(multi){ sel.has(j)?sel.delete(j):sel.add(j); render(false); } else { sel.add(j); finish(); } });
+    if($("sgAns")) $("sgAns").onclick=finish;
+    if($("sgNext")) $("sgNext").onclick=()=>{ box.innerHTML=""; bearTurn(); };
+    box.scrollIntoView({behavior:"smooth",block:"nearest"}); };
+  const finish=()=>{ const ok=multi? (sel.size===q.a.length && q.a.every(x=>sel.has(x))) : sel.has(q.a);
+    if(ok){ SG.ok++; if(star){ SG.me=Math.min(N-1,SG.me+3); $("sgLog").textContent="せいかい！ 3マスすすむ！"; } else $("sgLog").textContent="せいかい！"; }
+    else { SG.ng++; SG.miss.push(q); SG.me=Math.max(0,SG.me-2); $("sgLog").textContent="ざんねん… 2マスもどる"; }
+    drawBoard(); render(true); if(SG.me>=N-1){ box.innerHTML=""; sgEnd(true); } };
+  render(false);
+}
+function bearTurn(){
+  if(!SG) return;
+  setTimeout(()=>{
+    if(!SG) return;
+    let t;
+    if(SG.sleep>0){ SG.sleep--; t="ナマズはねている…zzz"; }
+    else if(Math.random()<.3){ SG.sleep=1; t="ナマズは どろの中でひと休み（1回休み）"; }
+    else { const d=1+Math.floor(Math.random()*4); SG.bear=Math.min(N-1,SG.bear+d); t=`ナマズが${d}マスすすんだ`; }
+    $("sgLog").textContent=t; drawBoard();
+    if(SG.bear>=N-1) return sgEnd(false);
+    SG.busy=false; $("roll").disabled=false;
+  },700);
+}
+function sgEnd(win){
+  $("roll").disabled=true; SG.busy=true;
+  const o=$("sgOver"); o.classList.remove("hide");
+  let rec=""; if(win){ const b=store.get("sg_best",0); if(!b||SG.turn<b){ store.set("sg_best",SG.turn); rec="<br>🏆 さいしょうターン きろく！"; } }
+  o.innerHTML=`<h2>${win?"ゴール！ ナマズに勝った！":"ナマズが先にゴール…"}</h2><p>${SG.turn}ターン・正解 ${SG.ok}問・まちがい ${SG.ng}問${rec}</p>
+   ${SG.miss.length?`<p style="font-weight:800;margin:6px 0 0">まちがえた問題</p><ul>${SG.miss.map(q=>`<li>${esc(q.q)}<br><b>答え：${esc(q.m?q.a.map(j=>q.c[j]).join("・"):q.c[q.a])}</b></li>`).join("")}</ul>`:""}
+   <div class="sets" style="justify-content:center"><button class="btn go" id="sgAgain">もう一度</button><button class="btn" id="sgHome">メニューへ</button></div>`;
+  $("sgAgain").onclick=sgStart; $("sgHome").onclick=home; refreshBest();
+}
+$("sgStart").onclick=sgStart; $("roll").onclick=roll; $("sgQuit").onclick=home;
+refreshBest();
+}
+</script>
+</body>
+</html>
