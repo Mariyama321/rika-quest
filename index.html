@@ -11220,7 +11220,7 @@ function wildLv(base, boss){ return enemyLv(base, boss).lv; }
 /* 強い相手ほど EXP が多い */
 const xp = n => Math.round(n*(1+((B&&B.wild)?B.wild.lv:1)/15));
 
-const APP_NO = "v99";
+const APP_NO = "v100";
 let save = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===2){ for(const [id,o] of Object.entries(s.owned)) if(o.form==null && SP[id]) o.form = formIdx(id,o.lv); if(!s.wrongEver) s.wrongEver=Object.fromEntries(Object.keys(s.wrong||{}).map(k=>[k,1])); cleanGone(s); return s; } }catch(e){}
@@ -12793,12 +12793,19 @@ function mgPool(subj){ const a=[]; for(const u of mixUnits(subj, TEST.testNos)) 
 const mgSt = () => { const M=save.mogi||(save.mogi={}); M.ok=M.ok||{}; M.ng=M.ng||{};
   if(!M.seeded){ M.seeded=1; for(const x of (save.qlog||[])) if(x.p==="もぎテスト" && x.k){ if(x.ok){ M.ok[x.k]=x.t; delete M.ng[x.k]; } else M.ng[x.k]=1; } } /* v99: v98でやった分を「きろく」からひきつぐ */
   return M; };
+/* v100: 「理科は13回14回を多めに最初だして（多分あまり対策できていない）」→ 教科ごとに多めに出す回（MG_FOCUS）。20問のうち その回から決まった数を出し、テストのはじめのほうにならべる */
+const MG_FOCUS = {"理科":{13:6, 14:6}};
 function mgPick(subj, n=20){
-  const M=mgSt(), pool=mgPool(subj), out=[];
-  const tiers=[pool.filter(x=>M.ng[x.key]), pool.filter(x=>!M.ng[x.key]&&!M.ok[x.key]), pool.filter(x=>!M.ng[x.key]&&M.ok[x.key]).sort((a,b)=>(M.ok[a.key]||0)-(M.ok[b.key]||0))];
-  for(const [ti,tier] of tiers.entries()){ if(out.length>=n) break; const byU={}; for(const x of (ti===2?tier:shuffle(tier))) (byU[x.u]=byU[x.u]||[]).push(x); const us=shuffle(Object.keys(byU));
-    while(out.length<n && us.some(u=>byU[u].length)){ for(const u of us){ if(byU[u].length && out.length<n) out.push(byU[u].shift()); } } }
-  return shuffle(out); }
+  const M=mgSt(), pool=mgPool(subj), U=Object.fromEntries(UNITS.map(u=>[u.id,u])), F=MG_FOCUS[subj]||{};
+  const rank=x=> M.ng[x.key]?0 : !M.ok[x.key]?1 : 2;
+  const byU={}; for(const x of shuffle(pool)) (byU[x.u]=byU[x.u]||[]).push(x);
+  for(const u in byU) byU[u].sort((a,b)=> rank(a)-rank(b) || (rank(a)===2 ? (M.ok[a.key]||0)-(M.ok[b.key]||0) : 0));
+  const focus=[], rest=[];
+  for(const u of Object.keys(byU)){ const want=F[(U[u]||{}).no]; if(want){ focus.push(...byU[u].splice(0, want)); } }
+  /* のこりは、ランク（まちがい→まだ→正解ずみ）ごとに 単元を順番にまわしてえらぶ */
+  for(let r=0;r<3 && focus.length+rest.length<n;r++){ const us=shuffle(Object.keys(byU)), q={}; for(const u of us) q[u]=byU[u].filter(x=>rank(x)===r);
+    while(focus.length+rest.length<n && us.some(u=>q[u].length)){ for(const u of us){ if(q[u].length && focus.length+rest.length<n){ const x=q[u].shift(); rest.push(x); byU[u].splice(byU[u].indexOf(x),1); } } } }
+  return [...shuffle(focus), ...shuffle(rest)].slice(0,n); }
 function mgLeft(subj){ const M=mgSt(), p=mgPool(subj); return {ng:p.filter(x=>M.ng[x.key]).length, fresh:p.filter(x=>!M.ng[x.key]&&!M.ok[x.key]).length, all:p.length}; }
 let MG=null;
 function mgStart(subj, items, retry=false){
@@ -14554,7 +14561,7 @@ function finishMix(win){
 }
 
 /* ---------- 新しい版のおしらせ（GitHub Pages 版のみ。version.json と比べる） ---------- */
-const APP_VER="20261214220809";
+const APP_VER="20261214222449";
 function checkUpdate(){
   if(APP_VER.startsWith("__") || !/^https?:/.test(location.protocol)) return;
   fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
