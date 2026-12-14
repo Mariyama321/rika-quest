@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>火山・地震クエスト</title>
-<meta name="claude:search" content="理科「火山・地震」を楽しく覚える小学生向けの学習ゲーム。落ちてくる岩石や用語を「火山岩・深成岩」「震源・震度」「P波・S波」などの箱にすばやく仕分けるラッシュゲームと、サイコロをふって火山の島のマスの問題に答えるすごろくと、答えのカードを持ったゾンビをブラスターでうつシューティングが遊べる。夕焼けの火山と溶岩の赤・オレンジの画面。">
+<meta name="claude:search" content="理科「火山・地震」を楽しく覚える小学生向けの学習ゲーム。落ちてくる岩石や用語を「火山岩・深成岩」「震源・震度」「P波・S波」などの箱にすばやく仕分けるラッシュゲームと、サイコロをふって火山の島のマスの問題に答えるすごろくと、答えのカードを持ったゾンビをブラスターでうちながらタワーを1階ずつのぼるシューティングが遊べる。夕焼けの火山と溶岩の赤・オレンジの画面。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
 <style>
@@ -48,7 +48,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <section id="menu" class="menu">
  <div class="mcard"><h2>🌋 仕分けラッシュ</h2><p>落ちてくる岩石やことばを、正しい箱へタップ！ 3回まちがえるとおしまい。れんぞく正解でコンボ。</p><div class="sets" id="sets"></div></div>
  <div class="mcard"><h2>🎲 火山の島すごろく</h2><p>サイコロをふって、止まったマスの問題に答えよう。地震ナマズより先にゴールできるかな？</p><button class="btn go" id="sgStart">すごろくをはじめる<span class="best" id="sgBest"></span></button></div>
- <div class="mcard zcard"><h2>🧟 ゾンビバスター</h2><p>夜の火山の島に、ゾンビの群れがあらわれた…！ 問題の答えのカードを持ったゾンビを、ブラスターでうってたおそう。正しい答えのゾンビが近づいてくる前にたおせ！</p><div class="sets"><button class="btn go" id="zbStart">ゾンビバスターをはじめる<span class="best" id="zbBest"></span></button><button class="btn" id="zbShop">🔫 ぶきや<span class="best" id="zbCoin"></span></button></div></div>
+ <div class="mcard zcard"><h2>🧟 ゾンビバスター</h2><p>火山の島の古いタワーが、ゾンビに乗っ取られた…！ 答えのカードを持ったゾンビをブラスターでたおしながら、1階ずつ上へのぼろう。5体たおすと次の階へ。どこまでのぼれるかな？</p><div class="sets"><button class="btn go" id="zbStart">ゾンビバスターをはじめる<span class="best" id="zbBest"></span></button><button class="btn" id="zbShop">🔫 ぶきや<span class="best" id="zbCoin"></span></button></div></div>
 </section>
 
 <style>
@@ -114,8 +114,18 @@ button{font:inherit;color:inherit;cursor:pointer}
 .zhud{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-weight:800}
 .zq{background:var(--card);border:3px solid var(--line);border-radius:16px;padding:10px 12px;margin:8px 0;font-weight:800;font-size:17px;line-height:1.4;min-height:3.2em}
 .zq small{display:block;color:var(--mute);font-size:12px;font-weight:500}
-.zf{position:relative;height:380px;border:3px solid var(--line);border-radius:20px;overflow:hidden;overflow:clip;background:linear-gradient(180deg,#0c0a18 0%,#241634 40%,#5a1e2a 68%,#2a1d18 69%,#15100c 100%);touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.zf .moon{position:absolute;right:18px;top:14px;width:46px;height:46px;border-radius:50%;background:#e8c9c0;box-shadow:0 0 30px #ff6b5a;opacity:.9}
+.zf{position:relative;height:380px;border:3px solid var(--line);border-radius:20px;overflow:hidden;overflow:clip;background:linear-gradient(180deg,rgba(10,6,14,.55),rgba(10,6,14,.15) 50%,rgba(10,6,14,.6) 70%),repeating-linear-gradient(0deg,#2b2430 0 3px,transparent 3px 26px),repeating-linear-gradient(90deg,#2b2430 0 3px,transparent 3px 52px),linear-gradient(180deg,#4a4150,#3a3240 70%,#241c1a 70%,#17120f);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.zf .win{position:absolute;left:42%;top:9%;width:84px;height:118px;border:6px solid #1c1720;border-radius:42px 42px 4px 4px;background:radial-gradient(circle at 70% 25%,#e8c9c0 0 10px,transparent 12px),linear-gradient(180deg,#0c0a18,#3a1630 60%,#7a2a20);overflow:hidden}
+.zf .win::after{content:"";position:absolute;left:10px;bottom:0;border-left:32px solid transparent;border-right:32px solid transparent;border-bottom:40px solid #1a0f14}
+.zf .win::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:4px solid #1c1720}
+.zf .torch{position:absolute;top:30%;width:10px;height:26px;background:#5a3a24;border:2px solid #10180c}
+.zf .torch::before{content:"";position:absolute;left:-7px;top:-22px;width:20px;height:24px;border-radius:50% 50% 40% 40%;background:radial-gradient(circle at 50% 70%,#fff3b0,#ffb02f 45%,#ff5a1c 70%,transparent 72%);animation:fl .25s infinite alternate}
+.zf .torch::after{content:"";position:absolute;left:-40px;top:-50px;width:90px;height:90px;border-radius:50%;background:radial-gradient(rgba(255,170,60,.35),transparent 65%);animation:fl .3s infinite alternate}
+@keyframes fl{to{transform:scale(1.08) translateY(-1px);opacity:.85}}
+.zf .stairs{position:absolute;right:0;bottom:30%;width:70px;height:70px;background:repeating-linear-gradient(180deg,#5a5060 0 12px,#2b2430 12px 14px);clip-path:polygon(100% 0,100% 100%,0 100%)}
+.fup{position:absolute;inset:0;z-index:5;background:rgba(10,6,14,.82);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;animation:fupi .35s}
+.fup b{font-size:64px;line-height:1;color:#ffd23f;text-shadow:0 0 18px #ff7a2f}.fup span{font-weight:800;margin-top:8px}
+@keyframes fupi{from{opacity:0;transform:translateY(20px)}}
 .zf .volc{position:absolute;left:40%;bottom:29%;width:0;height:0;border-left:90px solid transparent;border-right:90px solid transparent;border-bottom:110px solid #3a2028}
 .zz{position:absolute;width:96px;transition:filter .2s;cursor:crosshair}
 .zz svg{display:block;width:100%;height:auto;overflow:visible}
@@ -159,9 +169,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .gun .btn{margin-left:auto;flex:none;padding:8px 10px;font-size:14px}
 </style>
 <section id="zb" class="game hide">
- <div class="zhud"><span id="zWave">ウェーブ 1</span><span>🪙 <b id="zCoinH">0</b></span><span>スコア <b id="zScore">0</b> <span class="combo" id="zCombo"></span></span><span class="lives" id="zLives"></span><button class="btn" id="zQuit">やめる</button></div>
+ <div class="zhud"><span id="zWave">タワー 1F</span><span>🪙 <b id="zCoinH">0</b></span><span>スコア <b id="zScore">0</b> <span class="combo" id="zCombo"></span></span><span class="lives" id="zLives"></span><button class="btn" id="zQuit">やめる</button></div>
  <div class="zq" id="zQ"></div>
- <div class="zf" id="zF"><div class="moon"></div><div class="volc"></div><span class="grave" style="left:30%"></span><span class="grave" style="left:52%;height:28px"></span><span class="grave" style="left:74%"></span><div class="fog"></div><div class="flash"></div><div class="zline"></div>
+ <div class="zf" id="zF"><div class="win"></div><span class="torch" style="left:22%"></span><span class="torch" style="left:78%"></span><div class="stairs"></div><div class="fog"></div><div class="flash"></div><div class="zline"></div>
   <svg class="hero2" viewBox="0 0 70 90" aria-hidden="true"><circle cx="30" cy="22" r="16" fill="#ffd9b0" stroke="#2a1a12" stroke-width="3"/><path d="M14 18 q16 -20 32 0" fill="#3a2a20" stroke="#2a1a12" stroke-width="3"/><circle cx="35" cy="22" r="2.5" fill="#2a1a12"/><rect x="16" y="38" width="28" height="32" rx="8" fill="#2f7fd1" stroke="#2a1a12" stroke-width="3"/><rect id="hgun" x="34" y="44" width="34" height="12" rx="4" fill="#9a9fb0" stroke="#2a1a12" stroke-width="3"/><rect id="htip" x="62" y="46" width="8" height="8" fill="#6fffb8" stroke="#2a1a12" stroke-width="2"/><rect x="18" y="70" width="9" height="18" fill="#3a3f55" stroke="#2a1a12" stroke-width="3"/><rect x="33" y="70" width="9" height="18" fill="#3a3f55" stroke="#2a1a12" stroke-width="3"/></svg>
   <div class="zmsg hide" id="zMsg"></div></div>
  <div class="over hide" id="zOver"></div>
@@ -248,7 +258,7 @@ function rushEnd(){
   refreshBest();
 }
 function home(){ if(R){ cancelAnimationFrame(R.raf); R=null; } SG=null; if(Z){ cancelAnimationFrame(Z.raf); if(Z.coins&&$("zOver").classList.contains("hide")) setCoins(coins()+Z.coins); Z=null; } show("menu"); refreshBest(); }
-function refreshBest(){ document.querySelectorAll("[data-set] .best").forEach(b=>{ const id=b.parentNode.dataset.set; b.textContent="ハイスコア "+store.get("best_"+id,0); }); const sb=store.get("sg_best",0); $("sgBest").textContent=sb?`いちばん少ないターン ${sb}`:""; const zb=store.get("zb_best",0); if($("zbBest")) $("zbBest").textContent=zb?`ハイスコア ${zb}`:""; if($("zbCoin")) $("zbCoin").textContent=`🪙 ${coins()}・${curGun().n}`; }
+function refreshBest(){ document.querySelectorAll("[data-set] .best").forEach(b=>{ const id=b.parentNode.dataset.set; b.textContent="ハイスコア "+store.get("best_"+id,0); }); const sb=store.get("sg_best",0); $("sgBest").textContent=sb?`いちばん少ないターン ${sb}`:""; const zb=store.get("zb_best",0); if($("zbBest")) $("zbBest").textContent=zb?`ハイスコア ${zb}・さいこう ${store.get("zb_floor",1)}F`:""; if($("zbCoin")) $("zbCoin").textContent=`🪙 ${coins()}・${curGun().n}`; }
 $("sets").addEventListener("click",e=>{ const b=e.target.closest("[data-set]"); if(b) rushStart(b.dataset.set); });
 $("rBins").addEventListener("click",e=>{ const b=e.target.closest("[data-bin]"); if(b) judgeRush(+b.dataset.bin); });
 
@@ -349,12 +359,12 @@ function zbStart(){
   $("zOver").classList.add("hide"); $("zF").classList.remove("hide"); $("zQ").classList.remove("hide");
   show("zb"); zNext();
 }
-function zHud(){ $("zScore").textContent=Z.score; $("zCoinH").textContent=coins()+Z.coins; $("zCombo").textContent=Z.combo>1?`${Z.combo}コンボ！`:""; $("zLives").textContent="❤".repeat(Z.lives)+"♡".repeat(Math.max(0,3-Z.lives)); $("zWave").textContent=`ウェーブ ${Z.wave}`; }
+function zHud(){ $("zScore").textContent=Z.score; $("zCoinH").textContent=coins()+Z.coins; $("zCombo").textContent=Z.combo>1?`${Z.combo}コンボ！`:""; $("zLives").textContent="❤".repeat(Z.lives)+"♡".repeat(Math.max(0,3-Z.lives)); $("zWave").textContent=`タワー ${Z.wave}F`; }
 function zNext(){
   if(!Z) return; if(Z.lives<=0) return zEnd();
   const F=$("zF"); F.querySelectorAll(".zz,.beam").forEach(e=>e.remove()); $("zMsg").classList.add("hide");
-  const q=Z.pool[Z.n%Z.pool.length]; Z.n++; Z.wave=1+Math.floor((Z.n-1)/8); Z.q=q;
-  const boss=Z.n%10===0;
+  const q=Z.pool[Z.n%Z.pool.length]; Z.n++; Z.q=q; Z.inF=(Z.inF||0);
+  const boss=Z.inF===4 && Z.wave%2===0; Z.boss=boss; /* v-tower: 2階ごとに、その階の5体目がボス */
   $("zQ").innerHTML=`${boss?"👑 ボスゾンビ！ ":""}${esc(q.q)}${q.sub?`<small>${esc(q.sub)}</small>`:""}`;
   const W=F.clientWidth, H=F.clientHeight, idx=shuffle(q.c.map((_,j)=>j)), lanes=idx.length, laneH=(H-40)/lanes;
   Z.zs=idx.map((j,k)=>{ const el=document.createElement("div"); el.className="zz"+(boss&&j===q.a?" boss":""); const col=ZCOL[k%ZCOL.length];
@@ -378,20 +388,24 @@ function zShoot(z){
   if(!Z||Z.busy||z.dead) return; zBeam(z);
   if(z.j===Z.q.a){ z.hp-=(Z.gun.dmg||1); if(z.hp>0){ z.el.animate([{filter:"brightness(3)"},{filter:"none"}],{duration:200}); return; }
     Z.busy=true; z.dead=true; z.el.classList.add("hit"); for(const o of Z.zs) if(o!==z&&!o.dead){ o.dead=true; o.el.classList.add("flee"); }
-    Z.kills=(Z.kills||0)+1; Z.combo++; Z.best=Math.max(Z.best,Z.combo); const boss=Z.n%10===0; Z.score+=Math.round((10+Math.min(20,(Z.combo-1)*2)+Math.max(0,Math.round(z.x/40)))*(boss?2:1)*(Z.gun.bonus||1)); const gc=(1+Math.floor(Z.combo/3)+(boss?5:0))*(Z.gun.coin||1); Z.coins+=gc;
-    const m=$("zMsg"); m.className="zmsg ok"; m.textContent=`ヒット！ 🪙+${gc}　正解は「${Z.q.c[Z.q.a]}」`; zHud(); setTimeout(zNext,700); }
+    Z.kills=(Z.kills||0)+1; Z.combo++; Z.best=Math.max(Z.best,Z.combo); const boss=Z.boss; Z.score+=Math.round((10+Math.min(20,(Z.combo-1)*2)+Math.max(0,Math.round(z.x/40)))*(boss?2:1)*(Z.gun.bonus||1)); const gc=(1+Math.floor(Z.combo/3)+(boss?5:0))*(Z.gun.coin||1); Z.coins+=gc;
+    const m=$("zMsg"); m.className="zmsg ok"; m.textContent=`ヒット！ 🪙+${gc}　正解は「${Z.q.c[Z.q.a]}」`; zHud(); Z.inF++; if(Z.inF>=5){ Z.inF=0; Z.wave++; setTimeout(zFloorUp,650); } else setTimeout(zNext,700); }
   else { z.el.classList.add("wrong"); z.angry=true; Z.combo=0; zHud(); const m=$("zMsg"); m.className="zmsg"; m.textContent="ちがう！ そのゾンビははずれ。正しい答えのゾンビをねらえ！"; setTimeout(()=>{ if(Z&&!Z.busy) m.classList.add("hide"); },900); }
 }
+function zFloorUp(){ if(!Z) return; const F=$("zF"); F.querySelectorAll(".zz,.beam").forEach(e=>e.remove()); $("zMsg").classList.add("hide");
+  if(Z.wave>store.get("zb_floor",1)) store.set("zb_floor",Z.wave);
+  const o=document.createElement("div"); o.className="fup"; o.innerHTML=`<b>${Z.wave}F</b><span>かいだんをのぼった！${Z.wave%2===0?"<br>この階にはボスがいる…！":""}</span>`; F.appendChild(o);
+  $("zQ").innerHTML=`🏰 タワー ${Z.wave}F`; zHud(); setTimeout(()=>{ o.remove(); zNext(); },1400); }
 function zHurt(z){
   Z.busy=true; Z.lives--; Z.combo=0; Z.miss.push(Z.q); for(const o of Z.zs){ o.dead=true; o.el.classList.add("flee"); }
   $("zF").animate([{transform:"translateX(-8px)"},{transform:"translateX(8px)"},{transform:"none"}],{duration:300});
   const m=$("zMsg"); m.className="zmsg"; m.textContent=`ガブッ！！ ゾンビにかまれた… 正解は「${Z.q.c[Z.q.a]}」${Z.q.e?"　"+Z.q.e:""}`; zHud(); setTimeout(zNext,2200);
 }
 function zEnd(){
-  cancelAnimationFrame(Z.raf); const old=store.get("zb_best",0), nb=Z.score>old; if(nb) store.set("zb_best",Z.score); setCoins(coins()+Z.coins);
+  cancelAnimationFrame(Z.raf); const old=store.get("zb_best",0), nb=Z.score>old; if(nb) store.set("zb_best",Z.score); setCoins(coins()+Z.coins); if(Z.wave>store.get("zb_floor",1)) store.set("zb_floor",Z.wave);
   $("zF").classList.add("hide"); $("zQ").classList.add("hide");
   const o=$("zOver"); o.classList.remove("hide");
-  o.innerHTML=`<h2>ゲームオーバー</h2><p><b style="font-size:26px">${Z.score}点</b>　${Z.kills||0}体たおした・さいだい ${Z.best}コンボ<br>🪙 コイン +${Z.coins}（ぜんぶで ${coins()}）${nb?"<br>🏆 ハイスコアこうしん！":`<br>ハイスコア ${Math.max(old,Z.score)}`}</p>
+  o.innerHTML=`<h2>ゲームオーバー</h2><p><b style="font-size:26px">${Z.score}点</b>　${Z.kills||0}体たおした・<b>タワー ${Z.wave}F</b>まで（さいこう ${Math.max(store.get("zb_floor",1),Z.wave)}F）・さいだい ${Z.best}コンボ<br>🪙 コイン +${Z.coins}（ぜんぶで ${coins()}）${nb?"<br>🏆 ハイスコアこうしん！":`<br>ハイスコア ${Math.max(old,Z.score)}`}</p>
    ${Z.miss.length?`<p style="font-weight:800;margin:6px 0 0">まちがえた問題</p><ul>${Z.miss.map(q=>`<li>${esc(q.q)}<br><b>答え：${esc(q.c[q.a])}</b>${q.e?`<br><small>${esc(q.e)}</small>`:""}</li>`).join("")}</ul>`:""}
    <div class="sets" style="justify-content:center"><button class="btn go" id="zAgain">もう一度</button><button class="btn" id="zToShop">🔫 ぶきや</button><button class="btn" id="zHome">メニューへ</button></div>`;
   $("zAgain").onclick=zbStart; $("zHome").onclick=home; $("zToShop").onclick=()=>{ show("zshop"); shopDraw(); }; refreshBest();
