@@ -195,6 +195,28 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @keyframes wxaur{to{background-position:100% 0}}
 .wx-bloom{background-image:radial-gradient(ellipse 4px 2.5px,#ff9ec7 90%,transparent),radial-gradient(ellipse 3px 2px,#ffd1e3 90%,transparent);background-size:54px 50px,38px 34px;animation:wxbloom 3.5s linear infinite}
 @keyframes wxbloom{to{background-position:54px 100px,-38px 68px}}
+.drgcard{padding:10px 12px}.tc-b.drgb{background:#ffe8dc}
+.drgwrap{position:relative;padding-bottom:40px}.drg-hud{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:17px;margin:6px 2px}.drg-lv{color:var(--bad);letter-spacing:2px}
+.drg-hp{display:flex;align-items:center;gap:8px;font-weight:800;margin:4px 0}.drg-bar{flex:1;height:16px;border:3px solid #24324a;border-radius:99px;overflow:hidden;background:#fff}.drg-bar i{display:block;height:100%;background:linear-gradient(90deg,#ff3b3b,#ffb02f);transition:width .4s}
+.drg-ar{position:relative;height:250px;border:3px solid #24324a;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 50% 110%,#ff8a2f 0,#c4351c 25%,#4a1410 55%,#170708 80%)}
+.drg-rock{position:absolute;bottom:0;width:100%;height:56px;background:linear-gradient(180deg,#2a1410,#120806);clip-path:polygon(0 40%,12% 10%,25% 45%,40% 20%,55% 50%,70% 15%,85% 40%,100% 20%,100% 100%,0 100%)}
+.drg-emb{position:absolute;inset:0;background-image:radial-gradient(#ffb347 1.5px,transparent 2.2px);background-size:38px 38px;animation:drgemb 4s linear infinite;opacity:.8}@keyframes drgemb{to{background-position:10px -76px}}
+.drg-sp{position:absolute;left:50%;top:4px;width:220px;transform:translateX(-50%);animation:drgbr 2.4s ease-in-out infinite;transform-origin:50% 80%}.drg-sp svg{display:block;width:100%;height:auto}
+@keyframes drgbr{50%{transform:translateX(-50%) scale(1.03) translateY(-4px)}}
+.drg-sp .wl{animation:drgw 1.2s ease-in-out infinite;transform-origin:95px 95px;transform-box:view-box}.drg-sp .wr{animation:drgw2 1.2s ease-in-out infinite;transform-origin:155px 95px;transform-box:view-box}
+@keyframes drgw{50%{transform:rotate(-10deg)}}@keyframes drgw2{50%{transform:rotate(10deg)}}
+.drg-sp .deye{animation:drgg 1.6s infinite}@keyframes drgg{50%{opacity:.4}}
+.drg-sp.hurt{animation:drgh .4s}@keyframes drgh{30%{transform:translateX(-50%) translateX(10px) rotate(4deg);filter:brightness(2.2) saturate(.3)}}
+.drg-sp.down{animation:drgd 1.2s forwards}@keyframes drgd{to{transform:translateX(-50%) translateY(120px) rotate(14deg);opacity:0;filter:grayscale(1)}}
+.drg-time{height:8px;border-radius:99px;background:#e6e0f0;overflow:hidden;margin:6px 0}.drg-time i{display:block;height:100%;width:100%;background:#6b3fa0}
+.drg-q{padding:10px 12px}.drg-angry{display:block;color:var(--bad);font-weight:800;font-size:13px}
+.drg-ch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.drg-ch button{border:3px solid #24324a;border-radius:14px;background:#fff;padding:10px 8px;font-weight:800;font-size:15px;min-height:56px;color:inherit;box-shadow:0 3px 0 #24324a}
+.drg-ch button.ok{background:#c9f0c9}.drg-ch button.ng{background:#ffd0d0}
+.drg-msg{min-height:1.6em;font-weight:800;font-size:14px;margin-top:6px}
+.drg-fire{position:absolute;left:50%;top:110px;width:110px;height:110px;margin-left:-55px;border-radius:50%;background:radial-gradient(#fff6b0,#ffb02f 35%,#ff4a1c 60%,transparent 72%);pointer-events:none;z-index:5;animation:drgf .7s ease-in forwards}@keyframes drgf{to{transform:scale(7) translateY(40px);opacity:0}}
+.drg-burn{position:fixed;inset:0;background:radial-gradient(transparent 30%,rgba(255,80,20,.75));pointer-events:none;z-index:60;animation:drgb .9s forwards}@keyframes drgb{to{opacity:0}}
+.drg-dmg{position:absolute;left:50%;top:60px;font-size:34px;font-weight:800;color:#fff;text-shadow:0 0 8px #ff3b3b,0 2px 0 #000;z-index:7;pointer-events:none;animation:drgdm .8s forwards}@keyframes drgdm{to{transform:translateY(-40px);opacity:0}}
+.drg-shot{position:absolute;left:50%;bottom:0;width:14px;margin-left:-7px;height:0;background:linear-gradient(0deg,#6fffb8,#fff);box-shadow:0 0 16px #6fffb8;border-radius:8px;z-index:4;animation:drgs .3s forwards;pointer-events:none}@keyframes drgs{0%{height:0}60%{height:180px;opacity:1}100%{height:180px;opacity:0}}
 .mogicard{padding:10px 12px}.tc-b.mg{background:#fff7e0}
 .mgwrap{padding-bottom:40px}.mghd{display:flex;justify-content:space-between;align-items:center;font-size:17px;margin:6px 2px}
 .mgdots{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 10px}.mgdots button{width:30px;height:30px;border-radius:50%;border:2px solid #c9d6e6;background:#fff;font-weight:800;font-size:12px;color:inherit}.mgdots button.ans{background:#d9ecff;border-color:#59b4ff}.mgdots button.cur{border-color:#24324a;box-shadow:0 0 0 2px #ffd23f}
@@ -11220,7 +11242,7 @@ function wildLv(base, boss){ return enemyLv(base, boss).lv; }
 /* 強い相手ほど EXP が多い */
 const xp = n => Math.round(n*(1+((B&&B.wild)?B.wild.lv:1)/15));
 
-const APP_NO = "v100";
+const APP_NO = "v101";
 let save = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===2){ for(const [id,o] of Object.entries(s.owned)) if(o.form==null && SP[id]) o.form = formIdx(id,o.lv); if(!s.wrongEver) s.wrongEver=Object.fromEntries(Object.keys(s.wrong||{}).map(k=>[k,1])); cleanGone(s); return s; } }catch(e){}
@@ -11899,7 +11921,7 @@ function showMap(){
   h += '<!--BKTOP-->';
   const rg = grantRares(), mg = grantMegas(), ug = grantUR(), umg = grantUMegas(); if(rg.length||mg.length||ug.length||umg.length) h += `<div class="gets">${umg.map(umegaCard).join("")}${ug.map(urCard).join("")}${mg.map(megaCard).join("")}${rg.map(rareCard).join("")}</div>`;
   { const rc=rewardCards(); if(rc) h += `<div class="gets">${rc}</div>`; }
-  h += (testOn()? mogiCardHTML() + testCardHTML() + kokugoCardHTML() + ybCardHTML() : ybCardHTML() + kokugoCardHTML() + testCardHTML() + mogiCardHTML()) + weekNote() + dayNote();
+  h += (testOn()? mogiCardHTML() + drgCardHTML() + testCardHTML() + kokugoCardHTML() + ybCardHTML() : ybCardHTML() + kokugoCardHTML() + testCardHTML() + mogiCardHTML() + drgCardHTML()) + weekNote() + dayNote();
   const evoId = [...DEX_ORDER,...RARE_ORDER,...QD_ORDER,...MEGA_ORDER,...UR_ORDER,...dayIds()].find(id=>canEvo(id));
   if(evoId) h += `<button class="card prof gift" id="evoNote"><div class="mon" style="width:52px;height:52px;flex:none">${artMine(evoId)}</div><div style="text-align:left"><p>しんかできるなかまがいるよ！</p><p style="font-weight:500">${esc(nameOf(evoId))}をしんかさせよう。タップで「なかま」へ。</p></div></button>`;
   const giftReady = !save.owned.toratch && save.cleared["rika-11|s1"];
@@ -12892,6 +12914,94 @@ function mogiCardHTML(){
     <div class="tc-row">${subs.map(([sj,lab])=>{ const r=M[TEST.key+"|"+sj]||{}; const L=mgLeft(sj); return `<button class="tc-b mg" data-mogi="${sj}">${esc(lab)}<small>${r.n?`さいこう ${r.best}点・${r.n}回`:'まだ'}</small><small>まちがい${L.ng}・まだ${L.fresh}</small></button>`; }).join("")}</div></div>`;
 }
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-mogi]"); if(!b||B||MG) return; const sj=b.dataset.mogi; mgStart(sj, mgPick(sj)); });
+/* ============================================================
+   v101: ドラゴンたいじ。ユーザーの要望「ドラゴンを倒すゲーム作って」「理科クエストのところに追加してほしい」
+   - 教科をえらんで、ドラゴンと1対1。時間内に正しい答えをえらぶとこうげき、まちがえる・時間切れでほのおのブレス（ハート−1）
+   - 問題：アタックテスト期間中はテスト範囲（TEST.testNos、学校国語はKRANGE）、それ以外は公開ずみの単元。4択の問題だけ
+   - ドラゴンは3体（ほのお→マグマ→じしんキング）。教科ごとに、たおすと次が出る（save.dragon[教科]）
+   - ごほうび：フラスコ（5/10/20）。キングをはじめてたおすと、とくせいカプセル。まちがえた問題はニガテ（save.wrong）ときろくに入る
+   ============================================================ */
+const DRG=[
+ {n:"ほのおドラゴン",hp:10,t:15,c1:"#d8452c",c2:"#ff9a3c",belly:"#ffd28a",eye:"#fff27a",fl:5,d:"火口にすむ赤いドラゴン"},
+ {n:"マグマドラゴン",hp:16,t:13,c1:"#3a1a18",c2:"#ff5a1c",belly:"#ff9a3c",eye:"#ff3b3b",fl:10,d:"体にマグマが流れる黒いドラゴン"},
+ {n:"じしんドラゴンキング",hp:24,t:11,c1:"#5b3aa0",c2:"#ffd23f",belly:"#e9d6ff",eye:"#7fffe0",fl:20,d:"大地をゆらす王さまドラゴン"}
+];
+const DRG_SUBJ=[["理科","理科"],["社会","社会"],["国語","国語（塾）"],["学校国語","国語（学校）"],["算数","算数"]];
+const drgSVG=g=>`<svg viewBox="0 0 250 200"><g stroke="#140806" stroke-width="3.5" stroke-linejoin="round">
+<path class="wl" d="M95 95 L20 30 L40 70 L8 70 L44 100 L20 112 L80 118Z" fill="${g.c1}"/><path class="wr" d="M155 95 L230 30 L210 70 L242 70 L206 100 L230 112 L170 118Z" fill="${g.c1}"/>
+<path d="M150 170 Q215 182 238 150 Q226 176 190 186 Q160 192 140 180Z" fill="${g.c1}"/>
+<path d="M80 190 Q70 120 125 100 Q180 120 170 190Z" fill="${g.c1}"/><path d="M100 188 Q98 140 125 126 Q152 140 150 188Z" fill="${g.belly}"/>
+<path d="M104 150 h42 M102 165 h46 M104 178 h42" stroke-width="2"/>
+<path d="M90 110 Q80 60 125 52 Q170 60 160 110 Q150 128 125 128 Q100 128 90 110Z" fill="${g.c1}"/>
+<path d="M95 60 L82 22 L108 52Z M155 60 L168 22 L142 52Z" fill="${g.c2}"/>
+<path d="M106 104 Q125 118 144 104 L140 122 Q125 130 110 122Z" fill="#2a0606"/>
+<path d="M108 105 l4 8 l4 -7 l4 8 l4 -8 l4 8 l4 -8 l4 8 l4 -8 l2 6" fill="#fff8e0" stroke-width="1.5"/>
+<path d="M84 200 L80 176 L96 186 M166 200 L170 176 L154 186" fill="${g.c1}"/></g>
+<path d="M100 80 l18 6 M150 80 l-18 6" stroke="#140806" stroke-width="5" stroke-linecap="round"/>
+<ellipse class="deye" cx="110" cy="90" rx="8" ry="6" fill="${g.eye}" stroke="#140806" stroke-width="2.5"/><ellipse class="deye" cx="140" cy="90" rx="8" ry="6" fill="${g.eye}" stroke="#140806" stroke-width="2.5"/>
+<path d="M110 86 v8 M140 86 v8" stroke="#140806" stroke-width="3"/><circle cx="117" cy="100" r="2.4" fill="#140806"/><circle cx="133" cy="100" r="2.4" fill="#140806"/>
+${g.c2==="#ff5a1c"?'<path d="M100 150 l10 10 l-6 12 M150 140 l-8 14 l8 10 M120 60 l6 14 l-4 10" stroke="#ff7a2f" stroke-width="3" fill="none"/>':""}
+${g.n.includes("キング")?'<path d="M100 50 l8 -18 l9 14 l8 -18 l8 18 l9 -14 l8 18Z" fill="#ffd23f" stroke="#140806" stroke-width="3"/>':""}</svg>`;
+function drgPool(subj){ const out=[]; const us=testOn()&&subj!=="算数"? mixUnits(subj, TEST.testNos) : UNITS.filter(u=>unitOpen(u) && (subj==="学校国語"? u.subject==="国語"&&kSrc(u)==="学校" : subj==="国語"? u.subject==="国語"&&kSrc(u)==="塾" : u.subject===subj));
+  for(const u of us) (subj==="学校国語"?stOf(u):u.stages).forEach(st=>st.qs.forEach((q,i)=>{ if(!q.type && Array.isArray(q.c) && typeof q.a==="number" && q.c.length<=4 && q.c.every(c=>String(c).length<=40)) out.push({q, key:qKey(u.id,st.id,i)}); }));
+  return out; }
+let DG=null;
+function drgCardHTML(){
+  const subs=DRG_SUBJ.filter(([sj])=>drgPool(sj).length>=10); if(!subs.length) return ""; const S=save.dragon||{};
+  return `<div class="card drgcard"><b class="tc-h">🐉 ドラゴンたいじ</b><span class="mini">${testOn()?"テスト範囲の":"習った"}問題でドラゴンと勝負！ 時間内に正しい答えをえらぶとこうげき、まちがえるとほのおのブレス。3体たおせるかな？</span>
+   <div class="tc-row">${subs.map(([sj,lab])=>{ const k=Math.min(S[sj]||0,DRG.length-1), done=(S[sj]||0)>=DRG.length; return `<button class="tc-b drgb" data-drg="${sj}">${esc(lab)}<small>${done?"👑 ぜんぶたおした":esc(DRG[k].n)}</small></button>`; }).join("")}</div></div>`;
+}
+function drgStart(subj,k){
+  const S=save.dragon||(save.dragon={}); if(k==null) k=Math.min(S[subj]||0,DRG.length-1);
+  const g=DRG[k], pool=shuffle(drgPool(subj)); DG={subj,k,g,hp:g.hp,lives:5,pool,n:0,combo:0,busy:false,tm:0,ok:0,miss:[]};
+  showTabs(false); window.scrollTo(0,0);
+  app.innerHTML=`<div class="drgwrap"><div class="drg-hud"><b>${esc(g.n)}</b><span class="drg-lv" id="dgL"></span><button class="btn alt" id="dgQuit" style="width:auto;padding:6px 12px">にげる</button></div>
+   <div class="drg-hp"><span>🐉</span><div class="drg-bar"><i id="dgBar"></i></div><span id="dgHp"></span></div>
+   <div class="drg-ar" id="dgAr"><div class="drg-emb"></div><div class="drg-sp" id="dgSp">${drgSVG(g)}</div><div class="drg-rock"></div></div>
+   <div class="drg-time"><i id="dgT"></i></div><div class="card drg-q" id="dgQ"></div><div class="drg-ch" id="dgCh"></div><div class="drg-msg" id="dgM">${esc(g.n)}があらわれた！ ${esc(g.d)}だ。</div><div id="dgOver"></div></div>`;
+  document.getElementById("dgQuit").onclick=()=>{ clearInterval(DG.tm); DG=null; showTabs(true); home(); };
+  document.getElementById("dgCh").onclick=e=>{ const b=e.target.closest("[data-dj]"); if(b) drgAns(+b.dataset.dj); };
+  drgHud(); setTimeout(drgNext,900);
+}
+function drgHud(){ const g=DG.g; document.getElementById("dgBar").style.width=Math.max(0,DG.hp/g.hp*100)+"%"; document.getElementById("dgHp").textContent=`${Math.max(0,DG.hp)}/${g.hp}`; document.getElementById("dgL").textContent="❤".repeat(DG.lives)+"♡".repeat(5-DG.lives); }
+function drgNext(){
+  if(!DG) return; if(DG.lives<=0) return drgEnd(false); if(DG.hp<=0) return drgEnd(true);
+  const it=DG.pool[DG.n%DG.pool.length], q=it.q; DG.n++; DG.it=it; DG.busy=false;
+  const angry=DG.hp<=DG.g.hp/2, lim=(DG.g.t-(angry?2:0)+Math.min(10,String(q.q).length/12))*1000;
+  document.getElementById("dgQ").innerHTML=`${angry?'<span class="drg-angry">🔥 ドラゴンがおこっている！</span>':''}<p class="qtext">${esc(q.q)}</p>${typeof mgExtras==="function"?mgExtras(q):""}`;
+  DG.ord=(q.fixed?q.c.map((_,j)=>j):shuffle(q.c.map((_,j)=>j)));
+  document.getElementById("dgCh").innerHTML=DG.ord.map(j=>`<button data-dj="${j}">${esc(q.c[j])}</button>`).join("");
+  const t0=performance.now(); clearInterval(DG.tm);
+  DG.tm=setInterval(()=>{ if(!DG||DG.busy) return; const r=1-(performance.now()-t0)/lim, el=document.getElementById("dgT"); if(!el){ clearInterval(DG.tm); return; } el.style.width=Math.max(0,r*100)+"%"; if(r<=0) drgAns(-1); },100);
+}
+function drgAns(j){
+  if(!DG||DG.busy) return; DG.busy=true; clearInterval(DG.tm);
+  const q=DG.it.q, ok=j===q.a, Ar=document.getElementById("dgAr"), sp=document.getElementById("dgSp"), M=document.getElementById("dgM");
+  [...document.getElementById("dgCh").children].forEach(b=>{ const k=+b.dataset.dj; if(k===q.a) b.classList.add("ok"); else if(k===j) b.classList.add("ng"); b.disabled=true; });
+  try{ logAns(DG.it.key, q, ok, q.c[q.a], "ドラゴンたいじ"); }catch(e){}
+  if(ok){ DG.combo++; DG.ok++; const dmg=1+(DG.combo%3===0?1:0); DG.hp-=dmg;
+    const sh=document.createElement("div"); sh.className="drg-shot"; Ar.appendChild(sh); setTimeout(()=>sh.remove(),320);
+    setTimeout(()=>{ sp.classList.remove("hurt"); void sp.offsetWidth; sp.classList.add("hurt"); const d=document.createElement("div"); d.className="drg-dmg"; d.textContent=`-${dmg}${DG.combo%3===0?" クリティカル！":""}`; Ar.appendChild(d); setTimeout(()=>d.remove(),800); drgHud(); },220);
+    M.textContent=`こうげき成功！ ${DG.combo>1?DG.combo+"れんぞく！":""}`; setTimeout(drgNext, DG.hp<=0?600:1100); }
+  else { DG.combo=0; DG.lives--; DG.miss.push(DG.it); save.wrong[DG.it.key]=true; persist();
+    const f=document.createElement("div"); f.className="drg-fire"; Ar.appendChild(f); setTimeout(()=>f.remove(),700);
+    setTimeout(()=>{ const w=document.querySelector(".drgwrap"); if(!w) return; const b=document.createElement("div"); b.className="drg-burn"; w.appendChild(b); setTimeout(()=>b.remove(),900); w.animate([{transform:"translate(-8px,4px)"},{transform:"translate(8px,-4px)"},{transform:"none"}],{duration:350}); drgHud(); },450);
+    M.textContent=`${j<0?"時間切れ！ ":""}ゴォォッ！ ほのおのブレス！ 正解は「${q.c[q.a]}」${q.e?"　"+q.e:""}`; setTimeout(drgNext,2800); }
+}
+function drgEnd(win){
+  clearInterval(DG.tm); const g=DG.g, S=save.dragon||(save.dragon={}); let rw=[];
+  if(win){ document.getElementById("dgSp").classList.add("down"); const first=(S[DG.subj]||0)<=DG.k; if(first) S[DG.subj]=DG.k+1;
+    save.balls+=g.fl; rw.push(`フラスコ×${g.fl}`); if(first && DG.k===DRG.length-1){ const bb=bag(); bb.abcap=(bb.abcap||0)+1; rw.push("とくせいカプセル"); } }
+  persist();
+  setTimeout(()=>{ ["dgQ","dgCh","dgM"].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.display="none"; });
+    const o=document.getElementById("dgOver"); if(!o) return; const nk=win&&DG.k<DRG.length-1?DG.k+1:DG.k, subj=DG.subj;
+    o.innerHTML=`<div class="card mgres"><div class="mgscore">${win?"🏆":"💥"} <b>${win?esc(g.n)+"をたおした！":"やられてしまった…"}</b></div><p class="mini">正解 ${DG.ok}問・まちがい ${DG.miss.length}問</p>${rw.length?`<div class="mgrw">🎁 ごほうび：<b>${rw.map(esc).join("、")}</b></div>`:""}
+      <div class="mgbtns"><button class="btn go" id="dgAgain">${win&&DG.k<DRG.length-1?"つぎのドラゴンへ":"もう一度"}</button><button class="btn alt" id="dgHome">おわる</button></div></div>
+      ${DG.miss.length?`<h3 class="sec-h" style="font-size:17px">まちがえた問題（${DG.miss.length}問）</h3>${DG.miss.map(it=>`<div class="card mgw"><p class="qtext" style="font-size:15px">${esc(it.q.q)}</p><p class="mgright">○ 正しい答え：<b>${esc(it.q.c[it.q.a])}</b></p>${it.q.e?`<p class="mini">${esc(it.q.e)}</p>`:""}</div>`).join("")}`:""}`;
+    document.getElementById("dgAgain").onclick=()=>drgStart(subj,nk); document.getElementById("dgHome").onclick=()=>{ DG=null; showTabs(true); home(); };
+  }, win?1200:500);
+}
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-drg]"); if(!b||B||MG||DG) return; drgStart(b.dataset.drg); });
 function testCardHTML(){
   const on=testOn(), subs=["理科","社会","国語"].filter(sj=>mixUnits(sj,TEST.mixNos).length);
   if(!subs.length) return "";
@@ -14561,7 +14671,7 @@ function finishMix(win){
 }
 
 /* ---------- 新しい版のおしらせ（GitHub Pages 版のみ。version.json と比べる） ---------- */
-const APP_VER="20261214222449";
+const APP_VER="20261215040538";
 function checkUpdate(){
   if(APP_VER.startsWith("__") || !/^https?:/.test(location.protocol)) return;
   fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
