@@ -162,6 +162,10 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .field .mon{position:absolute;transition:transform .3s,opacity .3s}
 #wildMon{right:30px;top:12px;width:118px;height:118px}
 #meMon{left:22px;bottom:30px;width:128px;height:128px}
+/* v103: 主人公目線。自分のモンスターはうしろ姿で、手前に大きく（下が少し画面の外） */
+#meMon.mback{left:6px;bottom:-28px;width:164px;height:164px;z-index:2}
+.field .plat.m{left:-10px;bottom:-14px;width:200px;height:44px}
+.field .info{z-index:3}
 #meMon svg{transform:scaleX(-1)}
 .info{position:absolute;background:var(--panel);border:2px solid var(--ink);border-radius:10px;padding:4px 10px 6px;width:168px}
 .info .nm{display:flex;align-items:center;gap:4px;font-weight:800;font-size:13px;line-height:1.4}
@@ -11246,7 +11250,7 @@ function wildLv(base, boss){ return enemyLv(base, boss).lv; }
 /* 強い相手ほど EXP が多い */
 const xp = n => Math.round(n*(1+((B&&B.wild)?B.wild.lv:1)/15));
 
-const APP_NO = "v102";
+const APP_NO = "v103";
 let save = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===2){ for(const [id,o] of Object.entries(s.owned)) if(o.form==null && SP[id]) o.form = formIdx(id,o.lv); if(!s.wrongEver) s.wrongEver=Object.fromEntries(Object.keys(s.wrong||{}).map(k=>[k,1])); cleanGone(s); return s; } }catch(e){}
@@ -11314,7 +11318,9 @@ function feat(t, x, y, rot, sc, A, K){
   if(t==="hikari") p = `<path d="M0 -30 L4 -18 L16 -16 L6 -8 L9 3 L0 -3 L-9 3 L-6 -8 L-16 -16 L-4 -18Z" fill="${A}" ${st}/><circle cx="0" cy="-12" r="3" fill="#fff" opacity=".8"/>`;
   return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${sc})">${p}</g>`;
 }
+let ART_BACK=false; /* v103: うしろ向き（主人公目線）のときは目をかかない */
 function eye(x, y, f, K, iris){
+  if(ART_BACK) return "";
   if(f===0) return `<ellipse cx="${x}" cy="${y}" rx="5.5" ry="6.5" fill="#fff" stroke="${K}" stroke-width="2.5"/><circle cx="${x-1}" cy="${y+.5}" r="3.4" fill="${K}"/><circle cx="${x-2}" cy="${y-1.6}" r="1.4" fill="#fff"/>`;
   return `<path d="M${x-8} ${y+2} Q${x-2} ${y-6} ${x+7} ${y-3} Q${x+2} ${y+5} ${x-8} ${y+2}Z" fill="#fff" stroke="${K}" stroke-width="2.4" stroke-linejoin="round"/>`+
     `<circle cx="${x-1}" cy="${y-.5}" r="3.3" fill="${iris}"/><circle cx="${x-1.4}" cy="${y-.5}" r="1.7" fill="${K}"/><circle cx="${x-2.4}" cy="${y-2}" r="1" fill="#fff"/>`+
@@ -11547,14 +11553,14 @@ const ARCH = {
     if(body==="crystal") s+=`<polygon points="60,30 92,44 88,92 32,92 28,44" fill="${C}" ${st}/><polygon points="60,30 70,44 62,92 52,44" fill="#fff" opacity=".5"/>`;
     else if(body==="cube") s+=`<rect x="28" y="40" width="64" height="52" rx="8" fill="${C}" ${st}/><path d="M34 46 H86" stroke="#fff" stroke-width="3.5" opacity=".7" stroke-linecap="round"/>`;
     else s+=`<path d="M30 54 C26 40 44 34 60 36 C80 34 96 42 92 58 C98 74 88 94 60 94 C34 94 22 74 30 54Z" fill="${C}" ${st}/><path d="M40 60 C46 56 52 60 56 56 M66 72 C72 68 78 72 82 68" stroke="${D}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
-    s+=`<path d="M50 64 L60 58 L70 64 L60 76Z" fill="${A}" ${st}/>`;
+    if(!ART_BACK) s+=`<path d="M50 64 L60 58 L70 64 L60 76Z" fill="${A}" ${st}/>`;
     if(f>=1) s+=`<path d="M38 78 L46 72 L44 84 M76 80 L82 74" stroke="${D}" stroke-width="2.5" fill="none"/>`;
     if(f>=1){ s+=feat("iwa", 30, 44, -32, .9, A, K); s+=feat("iwa", 90, 44, 28, .8, A, K); }
     const hy = f?24:22;
     if(body==="crystal") s+=`<polygon points="46,${hy+20} 44,${hy+4} 56,${hy-6} 70,${hy+2} 72,${hy+20}" fill="${C}" ${st}/>`;
     else s+=`<rect x="42" y="${hy}" width="32" height="22" rx="${body==="cube"?5:11}" fill="${C}" ${st}/>`;
     if(f===0) s+=eye(52, hy+11, 0, K, IRIS[t]) + eye(64, hy+11, 0, K, IRIS[t]);
-    else s+=`<rect x="44" y="${hy+7}" width="28" height="9" rx="4.5" fill="${K}"/><path d="M47 ${hy+10} L55 ${hy+12} L47 ${hy+13}Z M69 ${hy+10} L61 ${hy+12} L69 ${hy+13}Z" fill="#ffe066"/>`;
+    else if(!ART_BACK) s+=`<rect x="44" y="${hy+7}" width="28" height="9" rx="4.5" fill="${K}"/><path d="M47 ${hy+10} L55 ${hy+12} L47 ${hy+13}Z M69 ${hy+10} L61 ${hy+12} L69 ${hy+13}Z" fill="#ffe066"/>`;
     s+=`<path d="M32 50 L16 60 L13 86 L25 90 L30 66Z" fill="${C}" ${st}/><rect x="6" y="82" width="22" height="20" rx="7" fill="${C}" ${st}/><path d="M12 90 H24 M12 95 H24" stroke="${D}" stroke-width="2"/>`;
     return s;
   },
@@ -11647,6 +11653,10 @@ function spSize(id, f=0){ const s=SP[id]; if(!s) return 1; if(s.size) return s.s
 const REAL_IDS = new Set(["shizukun@0","shizukun@1","shizukun@2","hibatch@0","hibatch@1"]);
 const realOn = () => save.realArt !== false;
 function art(id, lv=1, opt={}){
+  if(opt.back && !opt.sil){ /* v103: 主人公目線。自分のモンスターをうしろから見た絵（目・口をかかず、少しかげにする） */
+    let b; ART_BACK=true; try{ b=art(id, lv, Object.assign({}, opt, {back:false, noReal:true, noFace:true})); } finally { ART_BACK=false; }
+    return b;
+  }
   const rf = (SP[id]&&!opt.sil&&!opt.noReal&&realOn()) ? (opt.f!=null ? opt.f : SP[id].legend ? 2 : formIdx(id, lv)) : 0;
   const rk = !opt.sil && !opt.noReal && realOn() ? (REAL_IDS.has(id+"@"+rf) ? id+"@"+rf : REAL_IDS.has(id) ? id : "") : "";
   if(rk){ /* id@しんか段階 の絵があればそれ、なければ id の絵 */
@@ -11666,12 +11676,18 @@ function art(id, lv=1, opt={}){
   if(s.rare && !sil){ let sp=""; for(const [x,y,r] of [[14,30,5],[104,26,6],[100,80,4],[18,86,4],[60,10,4]]) sp+=`<path transform="translate(${x} ${y}) scale(${r/5})" d="M0 -5 L1.3 -1.3 L5 0 L1.3 1.3 L0 5 L-1.3 1.3 L-5 0 L-1.3 -1.3Z" fill="#ffcf3a" stroke="#24324a" stroke-width="1"/>`; g = g + sp; }
   if(s.type2 && PANCH[arch]){ const a=PANCH[arch](f), [kx,ky]=a.k; g = feat(s.type2, kx+8, ky-6, 24, .6+.08*f, sil?K:TCOL[s.type2], K) + g; }
   if(s.parts){ const a=PANCH[arch](f); g = partsBack(o,s.parts,a) + g + partsFront(o,s.parts,a,++PUID); }
-  if(s.numMark && !sil){ const a=PANCH[arch]?PANCH[arch](f):null, t=String(s.numMark), fs=t.length>4?9.5:11, w=8+t.length*fs*.6;
+  if(s.numMark && !sil && !opt.noFace){ const a=PANCH[arch]?PANCH[arch](f):null, t=String(s.numMark), fs=t.length>4?9.5:11, w=8+t.length*fs*.6;
     const [cx,cy]=a&&a.p?[a.p[0],a.p[1]]:[60,84];
     g += `<g transform="translate(${cx} ${cy})"><rect x="${-w/2}" y="-8.5" width="${w}" height="17" rx="7" fill="#fff" stroke="#24324a" stroke-width="2.2"/><text y="${fs*.37}" text-anchor="middle" font-size="${fs}" font-weight="900" fill="#24324a" font-family="system-ui,sans-serif">${esc(t)}</text></g>`; }
   if(s.umega && !sil){ const gid="ug"+(++PUID), RB=["#ff5a6e","#ff9a3d","#ffd23f","#7ed957","#3dd6c6","#3d8bff","#8f6bff","#ff6ad5"]; let ring="";
     for(let i=0;i<8;i++){ const a0=(-90+i*45+4)*Math.PI/180, a1=(-90+i*45+41)*Math.PI/180, r=57; ring+=`<path d="M${(60+r*Math.cos(a0)).toFixed(1)} ${(62+r*Math.sin(a0)).toFixed(1)} A${r} ${r} 0 0 1 ${(60+r*Math.cos(a1)).toFixed(1)} ${(62+r*Math.sin(a1)).toFixed(1)}" fill="none" stroke="${RB[i]}" stroke-width="4" stroke-linecap="round" opacity=".85"/>`; }
     g = `<defs><radialGradient id="${gid}"><stop offset="0" stop-color="#fff6a8" stop-opacity="0"/><stop offset=".6" stop-color="#ffd23f" stop-opacity=".18"/><stop offset=".85" stop-color="#ffb800" stop-opacity=".5"/><stop offset="1" stop-color="#ffb800" stop-opacity="0"/></radialGradient></defs><circle cx="60" cy="62" r="58" fill="url(#${gid})"/>${ring}` + g + `<g transform="translate(100 18)"><circle r="11" fill="#24324a"/><circle r="8.5" fill="none" stroke="#ffd23f" stroke-width="2.5"/><path d="M-4 -4 V1 Q-4 4.5 0 4.5 Q4 4.5 4 1 V-4" fill="none" stroke="#fff6a8" stroke-width="2.2" stroke-linecap="round"/></g>`; }
+  if(opt.noFace){ /* 口（細い線のカーブ）と胸の数字マークをけす。体ぜんたいに、うしろ側のかげをかさねる */
+    g = g.replace(/<path d="[^"]*Q[^"]*" stroke="#24324a" stroke-width="2(\.\d)?" fill="none" stroke-linecap="round"\/>/g, "");
+    const sh = g.replace(/<text[^>]*>[^<]*<\/text>/g,"").replace(/fill="(#[0-9a-f]{3,6}|url\([^)]*\))"/gi,'fill="#24324a"').replace(/stroke="#[0-9a-f]{3,6}"/gi,'stroke="none"').replace(/id="([^"]+)"/g,'id="$1b"');
+    const gid="bk"+(++PUID);
+    g += `<defs><mask id="${gid}m" maskUnits="userSpaceOnUse" x="-40" y="-40" width="200" height="200">${sh.replace(/fill="#24324a"/g,'fill="#fff"')}</mask></defs><rect x="-40" y="-40" width="200" height="200" fill="#24324a" opacity=".16" mask="url(#${gid}m)"/>`;
+  }
   if(sil) g = g.replace(/fill="#[0-9a-f]{3,6}"/gi,`fill="${K}"`).replace(/stroke="#[0-9a-f]{3,6}"/gi,`stroke="${K}"`);
   if(opt.shiny && !sil){ let sp=""; for(const [x,y,r] of [[16,24,5],[106,40,5],[98,92,4]]) sp+=`<path transform="translate(${x} ${y}) scale(${r/5})" d="M0 -5 L1.3 -1.3 L5 0 L1.3 1.3 L0 5 L-1.3 1.3 L-5 0 L-1.3 -1.3Z" fill="#fff" stroke="#24324a" stroke-width="1"/>`; g = shinyColors(g) + sp; }
   const sc = Math.min(1.18, Math.max(.5, [0.84, 0.92, 0.97][f] * spSize(id, f) * (opt.sz||1)));
@@ -12975,7 +12991,7 @@ function drgMult(t){ let m=1; for(const d of DG.g.ty) m*=mult(t,d); return Math.
 function drgHud(){ const g=DG.g; document.getElementById("dgBar").style.width=Math.max(0,DG.hp/g.hp*100)+"%"; document.getElementById("dgHp").textContent=`${Math.max(0,DG.hp)}/${g.hp}`;
   const alive=DG.mhp.filter(h=>h>0).length; document.getElementById("dgL").textContent=`のこり ${alive}体`;
   document.getElementById("dgTeam").innerHTML=DG.team.map((id,i)=>`<span class="drg-tm ${i===DG.ti?"cur":""} ${DG.mhp[i]<=0?"down":""}"><span class="mon">${art(id,save.owned[id].lv)}</span><small>${esc(nameOf(id))}</small><i>${"❤".repeat(Math.max(0,DG.mhp[i]))}${"♡".repeat(3-Math.max(0,DG.mhp[i]))}</i></span>`).join("");
-  const me=document.getElementById("meMon"), id=drgLead(); if(me && me.dataset.id!==id){ me.dataset.id=id; me.innerHTML=art(id,save.owned[id].lv); } }
+  const me=document.getElementById("meMon"), id=drgLead(); if(me && me.dataset.id!==id){ me.dataset.id=id; me.innerHTML=artMine(id,{back:true}); } }
 function drgNext(){
   if(!DG) return; if(DG.mhp.every(h=>h<=0)) return drgEnd(false); if(DG.hp<=0) return drgEnd(true);
   const it=DG.pool[DG.n%DG.pool.length], q=it.q; DG.n++; DG.it=it; DG.busy=false;
@@ -14059,7 +14075,7 @@ function fieldHTML(enter){
   return `<div class="field" id="field"><div class="plat w"></div><div class="plat m"></div>${WXo?`<div class="wx ${WXo.cls}"><span class="wxchip">${esc(WXo.n)}</span></div>`:''}
     <div class="info w"><div class="nm"><span class="nmt">${esc(nameOf(w.id,w.lv))}</span> ${typesChip(w.id)}${w.shiny?'<span class="sztag shinytag">色ちがい</span>':''}${w.strong?'<span class="sztag strongtag">つよい</span>':''}${sizeLabel(w.sz||1)?`<span class="sztag">${sizeLabel(w.sz)}</span>`:''}${stChips(w)}<span class="lv">Lv.${w.lv}</span></div><div class="bar hpbar ${hpClass(r)}" id="whp"><i style="width:${r*100}%"></i></div></div>
     <div class="mon ${enter?'enter':''}" id="wildMon">${art(w.id,w.lv,{sz:w.sz,shiny:w.shiny})}</div>
-    <div class="mon" id="meMon">${artMine(me)}</div>
+    <div class="mon mback" id="meMon">${artMine(me,{back:true})}</div>
     <div class="info m"><div class="nm"><span class="nmt">${esc(nameOf(me))}</span> ${typesChip(me)}${myChips()}<span class="lv">Lv.${o.lv}</span></div>${useHP()?(()=>{ const h=hpOf(me), mx=maxHPOf(me), r2=h/mx; return `<div class="bar hpbar ${hpClass(r2)}" id="mhp"><i style="width:${r2*100}%"></i></div><div class="hpn" id="mhpn">HP ${h}/${mx}</div>`; })():''}<div class="bar expbar${useHP()?' thin':''}"><i style="width:${o.exp/need(o.lv)*100}%"></i></div></div>
   </div>`;
 }
@@ -14690,7 +14706,7 @@ function finishMix(win){
 }
 
 /* ---------- 新しい版のおしらせ（GitHub Pages 版のみ。version.json と比べる） ---------- */
-const APP_VER="20261215041417";
+const APP_VER="20261219131812";
 function checkUpdate(){
   if(APP_VER.startsWith("__") || !/^https?:/.test(location.protocol)) return;
   fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
