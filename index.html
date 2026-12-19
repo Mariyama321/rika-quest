@@ -166,6 +166,31 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 #meMon.mback{left:6px;bottom:-28px;width:164px;height:164px;z-index:2}
 .field .plat.m{left:-10px;bottom:-14px;width:200px;height:44px}
 .field .info{z-index:3}
+/* v104: ワールド */
+.owtop{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0 4px}.owtop b{font-size:18px;margin-right:auto}
+.owbar{display:flex;gap:6px;align-items:center;justify-content:space-between;margin:8px 0 6px}.owbar .mini{font-weight:800;text-align:center;flex:1}
+.owb{border:2px solid var(--ink);border-radius:10px;background:var(--panel);padding:4px 10px;font-weight:800;font-size:12.5px}
+.ow{position:relative;overflow:hidden;border:3px solid var(--ink);border-radius:16px;background:#2f7a3a;touch-action:none;user-select:none;-webkit-user-select:none}
+.owl{position:absolute;left:0;top:0;transition:transform .16s linear;will-change:transform}
+.owhero,.owpal,.owmon{position:absolute;left:0;top:0;transition:transform .16s linear;pointer-events:none}
+.owhero{z-index:4}.owpal{z-index:3}.owmon{z-index:2;transition:none}
+.owhero svg,.owpal svg,.owmon svg{display:block;width:100%;height:100%}
+.owpal.flip svg{transform:scaleX(-1)}
+.owmon svg{animation:owbob 1.6s ease-in-out infinite alternate;opacity:.92}
+@keyframes owbob{from{transform:translateY(0)}to{transform:translateY(-12%)}}
+.ow.owflash::after{content:"";position:absolute;inset:0;z-index:9;animation:owfl .65s steps(1) 1 forwards}
+@keyframes owfl{0%{background:#000}20%{background:#fff}40%{background:#000}60%{background:#fff}80%,100%{background:#000}}
+.owmsg{border:3px solid var(--ink);border-radius:12px;background:#fff;padding:8px 12px;margin-top:8px;min-height:66px;font-weight:700;font-size:14px;line-height:1.55}
+.owmsg .owst{color:#f0a020}.owmsg .owst .off{color:#ccd3df}
+.owgo{border:2px solid var(--ink);border-radius:8px;background:var(--sun);padding:1px 8px;font-weight:800;font-size:12px}
+.owpad{display:grid;grid-template-columns:repeat(3,66px);grid-template-rows:repeat(3,54px);gap:4px;justify-content:center;margin:10px auto 6px;touch-action:none;user-select:none;-webkit-user-select:none}
+.owpad button{border:3px solid var(--ink);border-radius:14px;background:var(--panel);font-size:22px;font-weight:900;color:var(--ink);box-shadow:0 3px 0 var(--ink);touch-action:none;-webkit-touch-callout:none}
+.owpad button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.owpad .owc{border-radius:50%;background:#dfe6f0;margin:12px}
+.lkprev{display:flex;justify-content:space-around;padding:12px}.lkh{width:64px;height:75px}.lkh svg{width:100%;height:100%}
+.lkrow{margin:10px 0}.lkrow>span{display:block;font-weight:800;margin-bottom:4px}.lkrow>div{display:flex;gap:6px;flex-wrap:wrap}
+.lk{min-width:40px;height:40px;border:2px solid var(--ink);border-radius:10px;background:var(--panel);font-weight:800;padding:0 10px}
+.lk.on{outline:3px solid var(--sun);box-shadow:0 0 0 5px var(--ink)}
 #meMon svg{transform:scaleX(-1)}
 .info{position:absolute;background:var(--panel);border:2px solid var(--ink);border-radius:10px;padding:4px 10px 6px;width:168px}
 .info .nm{display:flex;align-items:center;gap:4px;font-weight:800;font-size:13px;line-height:1.4}
@@ -11250,7 +11275,7 @@ function wildLv(base, boss){ return enemyLv(base, boss).lv; }
 /* 強い相手ほど EXP が多い */
 const xp = n => Math.round(n*(1+((B&&B.wild)?B.wild.lv:1)/15));
 
-const APP_NO = "v103";
+const APP_NO = "v104";
 let save = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===2){ for(const [id,o] of Object.entries(s.owned)) if(o.form==null && SP[id]) o.form = formIdx(id,o.lv); if(!s.wrongEver) s.wrongEver=Object.fromEntries(Object.keys(s.wrong||{}).map(k=>[k,1])); cleanGone(s); return s; } }catch(e){}
@@ -11930,23 +11955,311 @@ function showStarter(){
   };
 }
 
+/* ===== v104: ワールド（主人公が歩く）=====
+   ユーザーの要望：「主人公を追加してポケモンのように移動できるようにして」
+   「単元を城にしてなかに入るとモンスターがいてショップはお店にして」「見た目は選べるようにして」「動かし方は歩きで」
+   ・ぼうけん画面の上に歩けるマップ。単元＝お城、お店＝ショップ、はかせのけんきゅうじょ。
+   ・お城の中はルートごとの部屋。草むらを歩くとそのルートの問題でバトル。いちばん上の玉座＝でんせつ。
+   ・十字ボタン（おしっぱなしで歩きつづける）・キーボードの矢印でも歩ける。
+   ・保存：save.ow（いる場所）・save.hero（見た目）・save.owList（リスト表示にきりかえ）。 */
+const OW_W=11, OW_VH=9, OW_WALK=new Set(["g","p","f","o","c","h","D2"]);
+const HERO_SKIN=["#ffe0bd","#f1c59a","#c98d5e"], HERO_COL=["#e8475a","#3d7bff","#2fa36b","#f0a020","#8f6bff","#ff6ad5"], HERO_HAIR=["#3a2a1e","#7a4a22","#e0b040","#24324a"];
+const OW_SUBJC={"理科":"#3d8bff","社会":"#2fa36b","算数":"#f0a020","国語":"#e8475a"};
+let OWS=null, owGrace=0, owPity=0, owRep=null, owSaveT=null;
+function heroCfg(){ const h=save.hero||{}; return {g:h.g==="g"?"g":"b", c:HERO_COL[h.c|0]?h.c|0:0, hr:HERO_HAIR[h.hr|0]?h.hr|0:0, sk:HERO_SKIN[h.sk|0]?h.sk|0:0}; }
+function heroSVG(d, f, cfg){
+  cfg=cfg||heroCfg(); const K="#24324a", C=HERO_COL[cfg.c], H=HERO_HAIR[cfg.hr], S=HERO_SKIN[cfg.sk], G=cfg.g==="g", D=shade(C,-.28);
+  const st=`stroke="${K}" stroke-width="1.1" stroke-linejoin="round"`, side=d==="l"||d==="r";
+  let s=`<ellipse cx="12" cy="26.6" rx="6.5" ry="1.5" fill="${K}" opacity=".22"/>`;
+  /* あし（歩くと片足が上がる） */
+  const lc=G?S:"#3b4a6b", a=f?1.2:0, b=f?0:1.2;
+  if(side) s+=`<rect x="${8.6+(f?1.6:0)}" y="19" width="3" height="${7-a}" rx="1.3" fill="${lc}" ${st}/><rect x="${12.4-(f?1.6:0)}" y="19" width="3" height="${7-b}" rx="1.3" fill="${lc}" ${st}/>`;
+  else s+=`<rect x="8.3" y="19" width="3.2" height="${7-a}" rx="1.3" fill="${lc}" ${st}/><rect x="12.5" y="19" width="3.2" height="${7-b}" rx="1.3" fill="${lc}" ${st}/>`;
+  /* リュック（うしろ・横） */
+  if(d==="u") s+=``; else if(side) s+=`<rect x="14.2" y="12.6" width="4.4" height="7" rx="1.6" fill="${D}" ${st}/>`;
+  /* からだ */
+  s+=`<rect x="7" y="12.5" width="10" height="8" rx="3" fill="${C}" ${st}/>`;
+  if(G) s+=`<path d="M6.4 18 L17.6 18 L19 22.4 L5 22.4Z" fill="${D}" ${st}/>`;
+  if(d==="u") s+=`<rect x="7.6" y="12.4" width="8.8" height="7.6" rx="2" fill="${D}" ${st}/><path d="M9 15 H15" stroke="${K}" stroke-width=".9"/>`;
+  else if(d==="d") s+=`<path d="M9 13 V19 M15 13 V19" stroke="${D}" stroke-width="1.3"/>`;
+  /* うで */
+  if(side) s+=`<rect x="${10+(f?-1.4:1.4)}" y="13.4" width="2.8" height="5.4" rx="1.3" fill="${S}" ${st}/>`;
+  else s+=`<rect x="5.2" y="${13.6+(f?.6:0)}" width="2.6" height="5.2" rx="1.2" fill="${S}" ${st}/><rect x="16.2" y="${13.6+(f?0:.6)}" width="2.6" height="5.2" rx="1.2" fill="${S}" ${st}/>`;
+  /* 長いかみ（女の子） */
+  if(G){ if(d==="d") s+=`<path d="M5.8 8 Q4.6 13 6.4 15.6 L8.4 15 L8 8Z M18.2 8 Q19.4 13 17.6 15.6 L15.6 15 L16 8Z" fill="${H}" ${st}/>`;
+    else if(d==="u") s+=``; else s+=`<path d="M13 7 Q19.6 9 18 15.4 L14.6 14.4Z" fill="${H}" ${st}/>`; }
+  /* あたま */
+  s+=`<circle cx="12" cy="8.2" r="5.9" fill="${S}" ${st}/>`;
+  if(d==="u") s+=`<path d="M6.1 8.4 Q6 14.6 12 14.6 Q18 14.6 17.9 8.4Z" fill="${H}" ${st}/>${G?`<path d="M7 9 Q6 16 9 17.6 L15 17.6 Q18 16 17 9Z" fill="${H}" ${st}/>`:''}`;
+  else if(d==="d") s+=`<path d="M6.3 7.4 Q8 5 12 5.2 Q16 5 17.7 7.4 Q15 8 12 7.4 Q9 8 6.3 7.4Z" fill="${H}"/><ellipse cx="9.7" cy="9.3" rx=".95" ry="1.25" fill="${K}"/><ellipse cx="14.3" cy="9.3" rx=".95" ry="1.25" fill="${K}"/><path d="M10.8 11.6 Q12 12.4 13.2 11.6" stroke="${K}" stroke-width=".9" fill="none" stroke-linecap="round"/><circle cx="8.3" cy="11" r=".9" fill="#ff9fb0" opacity=".7"/><circle cx="15.7" cy="11" r=".9" fill="#ff9fb0" opacity=".7"/>`;
+  else s+=`<path d="M12 4 Q18.4 4.6 17.9 10.6 Q15 10 13.4 7.4Z" fill="${H}" ${st}/><ellipse cx="8.4" cy="9.3" rx=".9" ry="1.2" fill="${K}"/><path d="M7 11.8 Q8 12.3 9 11.9" stroke="${K}" stroke-width=".8" fill="none"/>`;
+  /* ぼうし */
+  if(side) s+=`<path d="M6.4 6.8 Q7.4 1.6 12.4 1.8 Q17.6 2 17.6 6.8Z" fill="${C}" ${st}/><path d="M2.4 6.8 H9 V8 H3.2Z" fill="${D}" ${st}/>`;
+  else s+=`<path d="M6.2 6.8 Q6.6 1.6 12 1.6 Q17.4 1.6 17.8 6.8Z" fill="${C}" ${st}/>${d==="d"?`<path d="M6.4 6.6 Q12 9.6 17.6 6.6 L17.4 7.8 Q12 10.6 6.6 7.8Z" fill="${D}" ${st}/>`:`<path d="M7 6.6 H17" stroke="${D}" stroke-width="1.4"/>`}<circle cx="12" cy="4.4" r="1.2" fill="#fff"/>`;
+  if(G) s+=`<path d="M${side?15:15.4} 3.2 l2.6 -1.6 l.2 3 Z M${side?15:15.4} 3.2 l2.8 1.6 l-2.6 1.4Z" fill="#fff" stroke="${K}" stroke-width=".8"/>`;
+  return `<svg viewBox="0 0 24 28" aria-hidden="true">${d==="r"?`<g transform="translate(24 0) scale(-1 1)">${s}</g>`:s}</svg>`;
+}
+/* ---- マップをつくる ---- */
+function owTown(units){
+  const N=units.length, H=2+N*5+8, W=OW_W, g=[...Array(H)].map(()=>Array(W).fill("g")), act={}, zone={}, objs=[];
+  for(let y=0;y<H;y++){ g[y][0]="T"; g[y][W-1]="T"; }
+  for(let x=0;x<W;x++){ g[0][x]="T"; g[1][x]="T"; g[H-1][x]="T"; }
+  for(let y=2;y<H-1;y++) g[y][5]="p";
+  units.forEach((u,i)=>{
+    const y0=H-8-(i+1)*5, left=i%2===0, cx=left?1:7, dx=left?2:8, sx=left?1:9;
+    for(let yy=y0;yy<y0+3;yy++) for(let xx=cx;xx<cx+3;xx++) g[yy][xx]="B";
+    g[y0+2][dx]="D"; for(let xx=Math.min(dx,5);xx<=Math.max(dx,5);xx++) g[y0+3][xx]="p";
+    g[y0+3][sx]="s"; act[dx+","+(y0+2)]={t:"castle",u}; act[sx+","+(y0+3)]={t:"info"};
+    objs.push({k:"castle",x:cx,y:y0,u});
+    for(let yy=y0;yy<y0+5;yy++) zone[yy]={t:"unit",u};
+    const ox=left?6:1, r=i%4;
+    const put=(x,y,c)=>{ if(g[y]&&g[y][x]==="g") g[y][x]=c; };
+    if(r===0){ put(ox+1,y0,"T"); put(ox+2,y0+1,"T"); put(ox,y0+2,"f"); put(ox+3,y0+3,"f"); }
+    if(r===1){ put(ox+1,y0+1,"w"); put(ox+2,y0+1,"w"); put(ox+1,y0+2,"w"); put(ox+2,y0+2,"w"); put(ox,y0,"f"); put(ox+3,y0+3,"f"); }
+    if(r===2){ put(ox,y0,"T"); put(ox+3,y0,"T"); put(ox+1,y0+2,"f"); put(ox+2,y0+2,"f"); put(ox+3,y0+3,"T"); }
+    if(r===3){ put(ox+2,y0,"f"); put(ox,y0+1,"T"); put(ox+1,y0+1,"T"); put(ox+3,y0+2,"f"); }
+  });
+  const Y=H-8;
+  for(let yy=Y+1;yy<=Y+3;yy++) for(const xx of [1,2,3,7,8,9]) g[yy][xx]="B";
+  g[Y+3][2]="D"; g[Y+3][8]="D"; act["2,"+(Y+3)]={t:"shop"}; act["8,"+(Y+3)]={t:"lab"};
+  for(let xx=2;xx<=8;xx++) g[Y+4][xx]="p";
+  for(let xx=3;xx<=7;xx++) g[Y+6][xx]="p";
+  g[Y+5][3]="s"; act["3,"+(Y+5)]={t:"info"}; g[Y+5][7]="f"; g[Y+6][1]="f"; g[Y+6][9]="f"; g[Y][2]="f"; g[Y][8]="f";
+  objs.push({k:"shop",x:1,y:Y+1},{k:"lab",x:7,y:Y+1});
+  for(let yy=Y;yy<H;yy++) zone[yy]={t:"town"};
+  zone[2]=zone[2]||{t:"top"};
+  return {k:"town", g, act, zone, objs, W, H, sp:[5,Y+6]};
+}
+function owCastle(u){
+  const st=u.stages, n=st.length, W=OW_W, H=5*n+9, g=[...Array(H)].map(()=>Array(W).fill("o")), act={}, zone={}, objs=[], mons=[];
+  const all=st.every(s=>save.cleared[u.id+"|"+s.id]), wn=Object.keys(save.wrong).filter(k=>k.startsWith(u.id+"|")).length;
+  for(let y=0;y<H;y++){ g[y][0]="W"; g[y][W-1]="W"; }
+  for(let x=0;x<W;x++){ g[0][x]="W"; g[4][x]="W"; g[H-1][x]="W"; }
+  for(let y=1;y<=3;y++) g[y][5]="c";
+  g[1][5]="X"; act["5,1"]={t:"boss",u,all}; g[1][2]="S"; g[1][8]="S";
+  g[4][5]=all?"c":"L"; if(!all) act["5,4"]={t:"locked"};
+  for(let y=0;y<=4;y++) zone[y]={t:"boss",u,all};
+  st.forEach((s,j)=>{
+    const b=5+(n-1-j)*5;
+    for(let y=b;y<b+3;y++) for(let x=1;x<W-1;x++) g[y][x]= x===5?"c":"h";
+    for(let x=1;x<W-1;x++) g[b+3][x]= x===5?"c":"o";
+    g[b+3][4]="s"; act["4,"+(b+3)]={t:"info"};
+    for(let x=0;x<W;x++) g[b+4][x]="W"; g[b+4][5]="c";
+    for(let y=b;y<=b+4;y++) zone[y]={t:"stage",u,s,j};
+    /* 草むらにいるモンスター（見えるのは2ひき） */
+    s.wild.slice(0,2).forEach((w,k)=>mons.push({id:w, x:k?6+((j+1)%4):1+(j%4), y:b+((j+k)%3)}));
+  });
+  const e=5*n+5;
+  for(let y=e;y<H;y++) zone[y]={t:"entry",u,wn};
+  for(let x=1;x<W-1;x++) g[e+2][x]= x===5?"c":"o";
+  g[e][5]="c"; g[e+1][5]="c"; g[H-1][5]="E"; act["5,"+(H-1)]={t:"exit"};
+  if(wn){ g[e][1]="N"; act["1,"+e]={t:"review",u}; }
+  return {k:u.id, u, g, act, zone, objs, mons, W, H, sp:[5,H-2]};
+}
+/* ---- 絵 ---- */
+function owTile(t,x,y){
+  const X=x*16, Y=y*16, K="#24324a", r=(x*7+y*13)%9;
+  const grass=`<rect x="${X}" y="${Y}" width="16" height="16" fill="#8fd86a"/>`+(r<2?`<path d="M${X+4+r*5} ${Y+11} l1 -3 l1 3 M${X+7+r*3} ${Y+6} l1 -3 l1 3" stroke="#6fbf4a" stroke-width="1" fill="none"/>`:'');
+  const floor=`<rect x="${X}" y="${Y}" width="16" height="16" fill="#ddd5c4"/><path d="M${X} ${Y+.5} H${X+16} M${X+.5} ${Y} V${Y+16}" stroke="#c6bca7" stroke-width="1"/>`;
+  const carpet=`<rect x="${X}" y="${Y}" width="16" height="16" fill="#c8464f"/><path d="M${X+2} ${Y} V${Y+16} M${X+14} ${Y} V${Y+16}" stroke="#f0c050" stroke-width="1.2"/>`;
+  const wall=`<rect x="${X}" y="${Y}" width="16" height="16" fill="#6b6f80"/><path d="M${X} ${Y+5.5} H${X+16} M${X} ${Y+10.5} H${X+16} M${X+8} ${Y} V${Y+5.5} M${X+4} ${Y+5.5} V${Y+10.5} M${X+12} ${Y+5.5} V${Y+10.5} M${X+8} ${Y+10.5} V${Y+16}" stroke="#575b6b" stroke-width="1"/>`;
+  switch(t){
+    case "g": case "B": return grass;
+    case "p": case "D": return `<rect x="${X}" y="${Y}" width="16" height="16" fill="#ead7a0"/>${r<3?`<circle cx="${X+4+r*3}" cy="${Y+5+r*2}" r=".9" fill="#cdb67a"/>`:''}`;
+    case "f": return grass+[[4,5,"#ff6a8a"],[11,10,"#ffd23f"],[6,12,"#fff"]].map(([a,b,c])=>`<circle cx="${X+a}" cy="${Y+b}" r="1.8" fill="${c}" stroke="${K}" stroke-width=".6"/><circle cx="${X+a}" cy="${Y+b}" r=".6" fill="#f0a020"/>`).join("");
+    case "T": return grass+`<rect x="${X+6.5}" y="${Y+10}" width="3" height="5" fill="#8a5a2b" stroke="${K}" stroke-width=".8"/><circle cx="${X+8}" cy="${Y+7}" r="6.4" fill="#3f9b4a" stroke="${K}" stroke-width="1"/><circle cx="${X+6}" cy="${Y+5.4}" r="2.2" fill="#62bf5c"/>`;
+    case "w": return `<rect x="${X}" y="${Y}" width="16" height="16" fill="#59b4ff"/><path d="M${X+2} ${Y+6} q2 -2 4 0 t4 0 M${X+6} ${Y+11} q2 -2 4 0" stroke="#fff" stroke-width="1" fill="none" opacity=".8"/>`;
+    case "s": { const base=OWS&&OWS.m&&OWS.m.k!=="town"?floor:grass; return base+`<rect x="${X+7}" y="${Y+9}" width="2" height="6" fill="#8a5a2b"/><rect x="${X+2.5}" y="${Y+3}" width="11" height="7" rx="1.2" fill="#d9a35a" stroke="${K}" stroke-width="1"/><path d="M${X+5} ${Y+5.5} H${X+11} M${X+5} ${Y+7.5} H${X+10}" stroke="#7a4a22" stroke-width=".8"/>`; }
+    case "o": return floor;
+    case "c": return carpet;
+    case "h": return floor+`<rect x="${X}" y="${Y}" width="16" height="16" fill="#4fae4f"/><path d="M${X+1} ${Y+16} l2 -9 l2 9 M${X+5} ${Y+16} l2 -11 l2 11 M${X+9} ${Y+16} l2 -9 l2 9 M${X+12} ${Y+16} l2 -12 l1.5 12 M${X+3} ${Y+8} l2 -7 l2 7 M${X+10} ${Y+7} l2 -6 l2 6" fill="#3f9b4a" stroke="#2c6e35" stroke-width=".8" stroke-linejoin="round"/>`;
+    case "W": return wall+((x===2||x===8)&&y>0?`<rect x="${X+6.5}" y="${Y+7}" width="3" height="6" fill="#8a5a2b"/><path d="M${X+8} ${Y+1.5} q3 3 0 6 q-3 -3 0 -6Z" fill="#ffb23f"/><path d="M${X+8} ${Y+4} q1.4 1.6 0 3 q-1.4 -1.4 0 -3Z" fill="#fff3a0"/>`:'');
+    case "S": return floor+`<rect x="${X+3}" y="${Y+11}" width="10" height="4" fill="#9aa2b1" stroke="${K}" stroke-width=".8"/><path d="M${X+4} ${Y+11} Q${X+3} ${Y+3} ${X+8} ${Y+2} Q${X+13} ${Y+3} ${X+12} ${Y+11}Z" fill="#b7bdc9" stroke="${K}" stroke-width=".8"/>`;
+    case "X": return carpet+`<path d="M${X+3} ${Y+15} V${Y+5} Q${X+3} ${Y+1} ${X+8} ${Y+1} Q${X+13} ${Y+1} ${X+13} ${Y+5} V${Y+15}Z" fill="#f0c050" stroke="${K}" stroke-width="1"/><rect x="${X+5}" y="${Y+5}" width="6" height="7" rx="1" fill="#c8464f"/>`;
+    case "L": return carpet+`<path d="M${X+1} ${Y+15} L${X+2} ${Y+6} L${X+6} ${Y+2} L${X+11} ${Y+3} L${X+15} ${Y+8} L${X+15} ${Y+15}Z" fill="#9a8a78" stroke="${K}" stroke-width="1"/><path d="M${X+5} ${Y+7} l3 2 M${X+9} ${Y+10} l3 -1" stroke="#6b5e50" stroke-width="1"/>`;
+    case "N": return wall+`<path d="M${X+2} ${Y+16} V${Y+6} Q${X+8} ${Y} ${X+14} ${Y+6} V${Y+16}Z" fill="#2fa36b" stroke="${K}" stroke-width="1"/><path d="M${X+4} ${Y+8} q2 -3 4 0 M${X+8} ${Y+11} q2 -3 4 0" stroke="#bff0a0" stroke-width="1.2" fill="none"/>`;
+    case "E": return wall+`<path d="M${X+2} ${Y+16} V${Y+6} Q${X+8} ${Y} ${X+14} ${Y+6} V${Y+16}Z" fill="#3a2a1e" stroke="${K}" stroke-width="1"/><path d="M${X+5} ${Y+12} l3 3 l3 -3" stroke="#ffd23f" stroke-width="1.6" fill="none"/>`;
+  }
+  return grass;
+}
+function owObj(o){
+  const X=o.x*16, Y=o.y*16, K="#24324a", st=`stroke="${K}" stroke-width="1.2" stroke-linejoin="round"`;
+  if(o.k==="castle"){
+    const u=o.u, C=OW_SUBJC[u.subject]||"#3d8bff", done=u.stages.filter(s=>save.cleared[u.id+"|"+s.id]).length, all=done===u.stages.length, boss=!!save.cleared[u.id+"|boss"];
+    const lb=u.label||`第${u.no}回`;
+    return `<g transform="translate(${X} ${Y})"><rect x="5" y="14" width="38" height="34" fill="#d4d8e2" ${st}/>${[7,15,23,31,38].map(x=>`<rect x="${x}" y="10" width="4.4" height="5" fill="#d4d8e2" ${st}/>`).join("")}
+      <rect x="0" y="12" width="11" height="36" fill="#c2c7d3" ${st}/><rect x="37" y="12" width="11" height="36" fill="#c2c7d3" ${st}/>
+      <path d="M-1.5 13 L5.5 -2 L12.5 13Z" fill="${C}" ${st}/><path d="M35.5 13 L42.5 -2 L49.5 13Z" fill="${C}" ${st}/>
+      <path d="M24 14 V-2" stroke="${K}" stroke-width="1.2"/><path d="M24 -2 L34 1 L24 4Z" fill="${boss?'#ffd23f':all?'#ff9a3d':'#fff'}" ${st}/>${boss?`<text x="28" y="2.6" font-size="4.5" text-anchor="middle" fill="${K}">★</text>`:''}
+      <rect x="3" y="24" width="5" height="7" rx="2.5" fill="#3a4a6a"/><rect x="40" y="24" width="5" height="7" rx="2.5" fill="#3a4a6a"/>
+      <rect x="12" y="18" width="24" height="10" rx="2" fill="#fff8e0" ${st}/><text x="24" y="25.4" font-size="6.2" font-weight="900" text-anchor="middle" fill="${K}" ${lb.length>4?'textLength="21" lengthAdjust="spacingAndGlyphs"':''}>${esc(lb)}</text>
+      <path d="M17.5 48 V39 Q24 31 30.5 39 V48Z" fill="#6a4426" ${st}/><path d="M24 35 V48" stroke="#4a2e18" stroke-width="1"/>
+      <text x="24" y="47" font-size="5" text-anchor="middle" fill="#ffd23f">${"★".repeat(Math.min(3,Math.round(done/u.stages.length*3)))}</text>
+      ${isNewUnit(u)?`<rect x="30" y="2" width="16" height="7" rx="3" fill="#e8475a" ${st}/><text x="38" y="7.4" font-size="5" font-weight="900" text-anchor="middle" fill="#fff">NEW</text>`:''}</g>`;
+  }
+  const shop=o.k==="shop", C=shop?"#3d7bff":"#e8822f";
+  return `<g transform="translate(${X} ${Y})"><rect x="2" y="16" width="44" height="32" fill="#fff8ee" ${st}/><path d="M-1 18 L6 3 H42 L49 18Z" fill="${C}" ${st}/><path d="M6 3 H42" stroke="#fff" stroke-width="1" opacity=".6"/>
+    <rect x="6" y="21" width="36" height="9" rx="2" fill="#fff" ${st}/><text x="24" y="28" font-size="6.4" font-weight="900" text-anchor="middle" fill="${C}">${shop?'ショップ':'けんきゅうじょ'}</text>
+    <rect x="5" y="33" width="9" height="8" fill="#9fd6ff" ${st}/><rect x="34" y="33" width="9" height="8" fill="#9fd6ff" ${st}/>
+    <path d="M18 48 V34 H30 V48Z" fill="${shop?'#9fd6ff':'#6a4426'}" ${st}/>${shop?`<path d="M24 34 V48" stroke="${K}" stroke-width="1"/>`:''}</g>`;
+}
+function owSVG(M){
+  let s=""; for(let y=0;y<M.H;y++) for(let x=0;x<M.W;x++) s+=owTile(M.g[y][x],x,y);
+  s+=M.objs.map(owObj).join("");
+  return `<svg viewBox="0 0 ${M.W*16} ${M.H*16}" width="100%" style="display:block" aria-hidden="true">${s}</svg>`;
+}
+/* ---- 場所の保存（下からの行で保存。単元がふえても位置がずれない） ---- */
+function owKey(){ return save.subj+(save.subj==="国語"?"|"+save.ksrc:""); }
+function owStore(now){
+  if(!OWS) return; save.ow={key:owKey(), sc:OWS.m.k, x:OWS.x, yb:OWS.m.H-1-OWS.y, d:OWS.d};
+  clearTimeout(owSaveT); if(now) persist(); else owSaveT=setTimeout(persist, 1500);
+}
+function owBuild(units){
+  const o=save.ow; let M=null;
+  if(o && o.key===owKey() && o.sc!=="town"){ const u=units.find(x=>x.id===o.sc); if(u) M=owCastle(u); }
+  if(!M) M=owTown(units);
+  let x=M.sp[0], y=M.sp[1], d="u";
+  if(o && o.key===owKey() && o.sc===M.k){ const yy=M.H-1-o.yb; if(M.g[yy] && OW_WALK.has(M.g[yy][o.x])){ x=o.x; y=yy; d=o.d||"u"; } }
+  else if(M.k==="town"){ /* はじめて：えらんでいる単元のお城の前から */
+    const i=units.findIndex(u=>u.id===save.region); if(i>=0){ const y0=M.H-8-(i+1)*5; x=i%2===0?2:8; y=y0+3; }
+  }
+  OWS={m:M, units, x, y, d, f:0, prev:[x,y+1>=M.H?y:y+1], moving:false, lock:false};
+}
+/* ---- 画面 ---- */
+function owHTML(){
+  return `<div class="owbar"><button class="owb" id="owLook">👕 見た目</button><span class="mini" id="owWhere"></span><button class="owb" id="owList">📋 リストで見る</button></div>
+  <div class="ow" id="ow"><div class="owl" id="owl"></div></div>
+  <div class="owmsg" id="owmsg"></div>
+  <div class="owpad" id="owpad"><span></span><button data-d="u" aria-label="うえ">▲</button><span></span><button data-d="l" aria-label="ひだり">◀</button><span class="owc"></span><button data-d="r" aria-label="みぎ">▶</button><span></span><button data-d="d" aria-label="した">▼</button><span></span></div>`;
+}
+function owMount(units){
+  const vp=document.getElementById("ow"); if(!vp) return;
+  owBuild(units); const M=OWS.m;
+  const T=Math.floor(vp.clientWidth/OW_W)||32; OWS.T=T;
+  vp.style.height=(T*OW_VH)+"px";
+  const L=document.getElementById("owl"); L.style.width=(T*OW_W)+"px";
+  const lead=save.party[0];
+  L.innerHTML=owSVG(M)+(M.mons||[]).map((m,i)=>`<div class="owmon" style="width:${T}px;height:${T}px;transform:translate(${m.x*T}px,${m.y*T-T*.15}px);animation-delay:${-(i*.37)%1.6}s">${art(m.id,1,{sil:!save.seen[m.id]})}</div>`).join("")
+    +`<div class="owpal" id="owpal" style="width:${T}px;height:${T}px">${artMine(lead)}</div><div class="owhero" id="owhero" style="width:${T}px;height:${Math.round(T*28/24)}px"></div>`;
+  document.getElementById("owWhere").textContent = M.k==="town" ? `${save.subj}${save.subj==="国語"?"（"+save.ksrc+"）":""}の町` : `${M.u.label||"第"+M.u.no+"回"} ${M.u.region}城`;
+  L.style.transition="none"; owDraw(); void L.offsetHeight; L.style.transition="";
+  owMsg();
+  document.getElementById("owLook").onclick=()=>owLook();
+  document.getElementById("owList").onclick=()=>{ save.owList=1; persist(); showMap(); };
+  const pad=document.getElementById("owpad");
+  pad.querySelectorAll("button").forEach(b=>{
+    const go=e=>{ e.preventDefault(); clearInterval(owRep); owStep(b.dataset.d); owRep=setInterval(()=>{ if(!document.getElementById("ow")) return clearInterval(owRep); owStep(b.dataset.d); }, 190); };
+    const stop=()=>clearInterval(owRep);
+    b.addEventListener("pointerdown", go); b.addEventListener("pointerup", stop); b.addEventListener("pointerleave", stop); b.addEventListener("pointercancel", stop);
+    b.addEventListener("contextmenu", e=>e.preventDefault());
+  });
+}
+function owDraw(){
+  if(!OWS) return; const M=OWS.m, T=OWS.T, L=document.getElementById("owl"), h=document.getElementById("owhero"), p=document.getElementById("owpal"); if(!L||!h) return;
+  const cy=Math.max(0, Math.min(M.H-OW_VH, OWS.y-Math.floor(OW_VH/2)))*T;
+  L.style.transform=`translate(0px,${-cy}px)`;
+  h.style.transform=`translate(${OWS.x*T}px,${OWS.y*T-T*.3}px)`; h.innerHTML=heroSVG(OWS.d, OWS.f);
+  if(p){ const [px,py]=OWS.prev; p.style.transform=`translate(${px*T}px,${py*T-T*.1}px)`; p.classList.toggle("flip", OWS.x>px); }
+}
+function owStep(d){
+  if(!OWS||OWS.moving||OWS.lock||B||(typeof TG!=="undefined"&&TG)) return;
+  const M=OWS.m, [dx,dy]={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]}[d], nx=OWS.x+dx, ny=OWS.y+dy;
+  OWS.d=d; const a=M.act[nx+","+ny], t=(M.g[ny]||[])[nx];
+  if(a){ owDraw(); return owAct(a); }
+  if(!t||!OW_WALK.has(t)){ owDraw(); owMsg(); return; }
+  OWS.prev=[OWS.x,OWS.y]; OWS.x=nx; OWS.y=ny; OWS.f^=1; OWS.moving=true;
+  owDraw(); owMsg(); owStore(false);
+  setTimeout(()=>{ if(!OWS) return; OWS.moving=false; if(t==="h") owGrass(); }, 160);
+}
+function owGrass(){
+  const z=OWS.m.zone[OWS.y]; if(!z||z.t!=="stage") return;
+  if(owGrace>0){ owGrace--; return; }
+  owPity++;
+  if(Math.random() < .1+.06*owPity || owPity>=7){ owPity=0; owBattle(z.u.id, z.s.id); }
+}
+function owBattle(uid, sid){
+  if(!OWS||OWS.lock) return; OWS.lock=true; clearInterval(owRep);
+  owGrace=2; save.region=uid; owStore(true);
+  const vp=document.getElementById("ow"); if(vp) vp.classList.add("owflash");
+  const m=document.getElementById("owmsg"); if(m) m.innerHTML=`<b>${sid==="boss"?"でんせつのモンスターが あらわれた！":sid==="review"?"ニガテの森に 入った！":"草むらから モンスターが とびだしてきた！"}</b>`;
+  setTimeout(()=>{ OWS=null; startBattle(uid, sid); }, 650);
+}
+function owGo(sc, x, y, d){ /* 場面をかえる（お城に入る・出る） */
+  const M = sc==="town" ? owTown(OWS.units) : owCastle(OWS.units.find(u=>u.id===sc));
+  save.ow={key:owKey(), sc, x, yb:M.H-1-y, d}; persist(); OWS=null; showMap(); window.scrollTo(0, Math.max(0,(document.getElementById("ow")||{offsetTop:0}).offsetTop-60));
+}
+function owAct(a){
+  const M=OWS.m, msg=document.getElementById("owmsg");
+  if(a.t==="castle"){ if(OWS.d!=="u") return owMsg(); save.region=a.u.id; const C=owCastle(a.u); return owGo(a.u.id, C.sp[0], C.sp[1], "u"); }
+  if(a.t==="exit"){ const i=OWS.units.findIndex(u=>u.id===M.k), T=owTown(OWS.units), y0=T.H-8-(i+1)*5; return owGo("town", i%2===0?2:8, y0+3, "d"); }
+  if(a.t==="shop"){ owStore(true); OWS=null; tab="plaza"; plazaTab="shop"; return home(); }
+  if(a.t==="lab"){
+    const giftReady=!save.owned.toratch && save.cleared["rika-11|s1"];
+    if(giftReady){ owStore(true); OWS=null; return showGift(); }
+    if(msg) msg.innerHTML=`<b>ソラノはかせ</b>「${save.owned.toratch?'お城の草むらには、まだ会っていないモンスターがかくれているよ。ずかんをうめよう！':'ルート1をクリアしたら、プレゼントがあるよ。'}」`;
+    return;
+  }
+  if(a.t==="boss"){ if(a.all) return owBattle(a.u.id,"boss"); if(msg) msg.innerHTML="ルートを全部クリアすると、でんせつのモンスターがあらわれるよ。"; return; }
+  if(a.t==="locked"){ if(msg) msg.innerHTML="大きな岩でふさがっている…。<br>この城のルートを全部クリアすると、岩がなくなるよ。"; return; }
+  if(a.t==="review") return owBattle(a.u.id,"review");
+  owMsg();
+}
+function owMsg(){
+  const el=document.getElementById("owmsg"); if(!el||!OWS) return; const M=OWS.m, z=M.zone[OWS.y]||{t:"top"};
+  let h="";
+  if(z.t==="unit"){ const u=z.u, done=u.stages.filter(s=>save.cleared[u.id+"|"+s.id]).length, own=Object.keys(u.monsters).filter(k=>save.owned[k]).length;
+    h=`<b>${esc(u.label||"第"+u.no+"回")} ${esc(u.region)}城</b>　「${esc(u.title)}」<br>ルート ${done}/${u.stages.length} クリア・なかま ${own}/${Object.keys(u.monsters).length}${save.cleared[u.id+"|boss"]?"・でんせつ ★":""}<br><span class="mini">とびらの前で ▲ をおすと、お城に入れるよ</span>`; }
+  else if(z.t==="town") h=`<b>${esc(save.subj)}の町</b><br>左：ショップ（フラスコで道具を買う）　右：ソラノはかせのけんきゅうじょ<br><span class="mini">道を上にすすむと、単元のお城があるよ</span>`;
+  else if(z.t==="stage"){ const s=z.s, c=save.cleared[z.u.id+"|"+s.id]||0;
+    h=`<b>ルート${z.j+1}「${esc(s.name)}」</b> <span class="owst">${starStr(c)}</span>・${s.qs.length}問<br><span class="mini">${esc(s.note)}</span><br>草むらを歩くと、モンスターが出てくるよ　<button class="owgo" data-s="${s.id}">すぐたたかう</button>`; }
+  else if(z.t==="boss"){ const L=z.u.legend; h=`<b>${save.seen[L]?esc(SP[L].forms[0].n):"？？？"}のすみか</b>（でんせつ・ランダム10問）<br>${z.all?"玉座にむかって ▲ をおすと、でんせつのモンスターとたたかえる":"ルートを全部クリアすると、岩がなくなるよ"}`; }
+  else if(z.t==="entry") h=`<b>${esc(z.u.region)}城</b>へようこそ！ 上にすすむと ルート1 の部屋だよ。<br>${z.wn?`左上の緑のとびら：<b>ニガテの森</b>（まちがえた問題 のこり${z.wn}問）<br>`:''}<span class="mini">下のとびらで外に出る</span>`;
+  else h=`この先は、つぎの単元のお城ができるのをまとう。`;
+  el.innerHTML=h;
+  const b=el.querySelector(".owgo"); if(b) b.onclick=()=>owBattle(z.u.id, b.dataset.s);
+}
+document.addEventListener("keydown", e=>{
+  if(!OWS||!document.getElementById("ow")||B||(typeof TG!=="undefined"&&TG)) return;
+  const d={ArrowUp:"u",ArrowDown:"d",ArrowLeft:"l",ArrowRight:"r"}[e.key]; if(!d) return;
+  const t=e.target; if(t&&/INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
+  e.preventDefault(); owStep(d);
+});
+/* ---- 見た目をえらぶ ---- */
+let owLookTmp=null;
+function owLook(first){
+  showTabs(false); window.scrollTo(0,0); OWS=null;
+  const c=owLookTmp=owLookTmp||Object.assign({}, heroCfg());
+  const row=(lab,key,arr,fn)=>`<div class="lkrow"><span>${lab}</span><div>${arr.map((v,i)=>`<button class="lk ${c[key]===(fn?v:i)?'on':''}" data-k="${key}" data-v="${fn?v:i}" ${fn?'':`style="background:${v}"`}>${fn?fn(v):''}</button>`).join("")}</div></div>`;
+  app.innerHTML=`<h2 class="sec-h">${first?'主人公の見た目をえらぼう':'見た目をかえる'}</h2>
+    <div class="card lkprev">${["d","l","u","r"].map(d=>`<div class="lkh">${heroSVG(d,0,c)}</div>`).join("")}</div>
+    ${row("せいべつ","g",["b","g"],v=>v==="b"?"男の子":"女の子")}
+    ${row("ふくの色","c",HERO_COL)}${row("かみの色","hr",HERO_HAIR)}${row("はだの色","sk",HERO_SKIN)}
+    <button class="btn go" id="lkok" style="margin-top:14px">これにする！</button>${first?'':'<button class="btn" id="lkno" style="margin-top:8px">やめる</button>'}`;
+  app.querySelectorAll(".lk").forEach(b=>b.onclick=()=>{ const k=b.dataset.k; c[k]=k==="g"?b.dataset.v:+b.dataset.v; owLook(first); });
+  document.getElementById("lkok").onclick=()=>{ save.hero={g:c.g,c:c.c,hr:c.hr,sk:c.sk}; owLookTmp=null; persist(); home(); };
+  const n=document.getElementById("lkno"); if(n) n.onclick=()=>{ owLookTmp=null; home(); };
+}
 /* ---------- adventure map ---------- */
 let resetAsk=false;
 function showMap(){
   const lead = save.party[0], DEXO = DEX_ORDER.filter(monOpen), caught = DEXO.filter(id=>save.owned[id]).length;
-  let h = `<div class="hero"><div class="sun"></div><div class="hill"></div><div class="hill2"></div><h1>理科クエスト</h1><p>正解してモンスターをなかまにしよう</p>
+  const OWM = !save.owList; /* v104: 歩けるワールド */
+  if(OWM && !save.hero) return owLook(true);
+  let h = OWM ? `<div class="owtop"><b>理科クエスト</b><span class="pill">${flaskSVG} ×${save.balls}</span><span class="pill">ずかん ${caught}/${DEXO.length}</span></div>` : `<div class="hero"><div class="sun"></div><div class="hill"></div><div class="hill2"></div><h1>理科クエスト</h1><p>正解してモンスターをなかまにしよう</p>
     <div class="mon lead">${artMine(lead)}</div>
     <div class="stats"><span class="pill">${flaskSVG} フラスコ ×${save.balls}</span><span class="pill">ずかん ${caught} / ${DEXO.length}</span></div></div>`;
   if(!STORE_OK || saveErr) h += `<div class="card bkcard warn"><b>この開き方では記録を保存できません</b><span>Safariの「プライベート」や、Cookieをすべてブロックする設定だと保存できないことがあります。バックアップコードで記録を守ってください。</span></div>`;
   h += '<!--BKTOP-->';
   const rg = grantRares(), mg = grantMegas(), ug = grantUR(), umg = grantUMegas(); if(rg.length||mg.length||ug.length||umg.length) h += `<div class="gets">${umg.map(umegaCard).join("")}${ug.map(urCard).join("")}${mg.map(megaCard).join("")}${rg.map(rareCard).join("")}</div>`;
   { const rc=rewardCards(); if(rc) h += `<div class="gets">${rc}</div>`; }
+  const cutAt = h.length;
   h += (testOn()? mogiCardHTML() + drgCardHTML() + testCardHTML() + kokugoCardHTML() + ybCardHTML() : ybCardHTML() + kokugoCardHTML() + testCardHTML() + mogiCardHTML() + drgCardHTML()) + weekNote() + dayNote();
   const evoId = [...DEX_ORDER,...RARE_ORDER,...QD_ORDER,...MEGA_ORDER,...UR_ORDER,...dayIds()].find(id=>canEvo(id));
   if(evoId) h += `<button class="card prof gift" id="evoNote"><div class="mon" style="width:52px;height:52px;flex:none">${artMine(evoId)}</div><div style="text-align:left"><p>しんかできるなかまがいるよ！</p><p style="font-weight:500">${esc(nameOf(evoId))}をしんかさせよう。タップで「なかま」へ。</p></div></button>`;
   const giftReady = !save.owned.toratch && save.cleared["rika-11|s1"];
   if(giftReady) h += `<button class="card prof gift" id="gift"><div class="face">${profFace}</div><div style="text-align:left"><p>ソラノはかせからプレゼント！</p><p style="font-weight:500">ルート1クリアおめでとう。タップしてうけとろう。</p></div></button>`;
   else if(!save.owned.toratch) h += `<div class="card prof" style="opacity:.75"><div class="face">${profFace}</div><div><p>ソラノはかせ</p><p style="font-weight:500">ルート1をクリアしたら、プレゼントがあるよ。</p></div></div>`;
+  const cardsPart = h.slice(cutAt); if(OWM) h = h.slice(0,cutAt);
   const subjects=[...new Set(UNITS.map(u=>u.subject))];
   /* v80: 「国語の問題を学校の物とそれ以外に分けたい」→ 国語の中に「🏫 学校／📘 塾」のタブ。国語6〜9＝学校、国語1〜5＝塾 */
   if(!subjects.includes(save.subj)) save.subj = (UNITS.find(u=>u.id===save.region)||UNITS[0]).subject;
@@ -11956,6 +12269,13 @@ function showMap(){
   if(!units.some(u=>u.id===save.region)) save.region = units[units.length-1].id;
   h += `<div class="subj">${subjects.map(sj=>`<button class="${sj===save.subj?'on':''}" data-sj="${sj}">${sj}</button>`).join("")}</div>`;
   if(save.subj==="国語") h += `<div class="ksrc">${KSRC.map(k=>`<button class="${k===save.ksrc?'on':''}" data-ksrc="${k}">${KSRC_IC[k]} ${k}<small>${UNITS.filter(u=>u.subject==="国語"&&unitOpen(u)&&kSrc(u)===k).length}単元</small></button>`).join("")}</div>`;
+  if(OWM){
+    h += owHTML();
+    const so=save.ow, cu = so && so.key===owKey() && so.sc!=="town" ? units.find(u=>u.id===so.sc) : null;
+    if(cu) h += umegaNote(cu)+(cu.cards?fracPanelHTML(cu):'');
+    h += cardsPart;
+  } else {
+  h += `<div class="owbar"><span></span><button class="owb" id="owBack">🗺 歩いて見る</button></div>`;
   h += `<div class="regions" id="regions">${units.map(u=>{
     const own = Object.keys(u.monsters).filter(k=>save.owned[k]).length;
     return `<button class="card region ${u.id===save.region?'on':''}" data-r="${u.id}"><span class="rno">${u.label||`第${u.no}回`}${isNewUnit(u)?' <i class="newtag">NEW</i>':''}</span><b>${esc(u.region)}</b><span class="rsub">${esc(u.title)}・なかま ${own}/${Object.keys(u.monsters).length}</span></button>`;}).join("")}</div>`;
@@ -11973,6 +12293,7 @@ function showMap(){
     else if(MEGA[mid] && save.owned[mid]) h += `<div class="card route review" style="opacity:.8"><div><span class="rn">ふくしゅう</span><b>ニガテの森（克服ずみ）</b><span class="note">メガ${esc(SP[u.legend].forms[0].n)}がなかまになった</span></div><div></div></div>`;
     h += `</div>${umegaNote(u)}${u.cards?fracPanelHTML(u):''}</section>`;
   }
+  }
   const lb = save.lastBackup ? new Date(save.lastBackup) : null;
   const stale = !lb || (Date.now()-lb.getTime() > 3*24*3600*1000);
   const bkHTML = `<button class="card bkcard ${stale?'warn':''}" id="bk"><b>きろくのバックアップ</b><span>${lb?`さいごにバックアップ：${lb.getMonth()+1}月${lb.getDate()}日`:'まだバックアップしていません'}${stale?'　→ タップしてバックアップしよう':''}</span></button>`;
@@ -11981,6 +12302,7 @@ function showMap(){
   h += saveStatusHTML();
   h += `<div class="tools"><button id="reset">きろくをリセット</button>${resetAsk?`<div class="confirm">なかまも全部いなくなるよ。本当に消す？ <button id="ry">消す</button><button id="rn">やめる</button></div>`:''}</div>`;
   app.innerHTML = h;
+  if(OWM) owMount(units); else { const ob=document.getElementById("owBack"); if(ob) ob.onclick=()=>{ save.owList=0; persist(); showMap(); }; }
   app.querySelectorAll(".route:not([disabled])").forEach(b=>b.onclick=()=>startBattle(b.dataset.u,b.dataset.s));
   if(giftReady) document.getElementById("gift").onclick=showGift;
   if(evoId) document.getElementById("evoNote").onclick=()=>{ tab="party"; partySel=evoId; home(); };
@@ -14706,7 +15028,7 @@ function finishMix(win){
 }
 
 /* ---------- 新しい版のおしらせ（GitHub Pages 版のみ。version.json と比べる） ---------- */
-const APP_VER="20261219131812";
+const APP_VER="20261219133210";
 function checkUpdate(){
   if(APP_VER.startsWith("__") || !/^https?:/.test(location.protocol)) return;
   fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
