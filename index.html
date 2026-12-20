@@ -200,6 +200,10 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .w3hint{position:absolute;left:0;right:0;top:8px;text-align:center;font-weight:800;font-size:12px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none;transition:opacity .4s;z-index:2}
 .ow3.owflash::after{content:"";position:absolute;inset:0;z-index:9;animation:owfl .65s steps(1) 1 forwards}
 .field.f3d .plat{display:none}
+.paccov{position:absolute;width:34%;transform:translate(-50%,-72%);pointer-events:none;z-index:3}.paccov svg{width:100%;height:auto;display:block}
+.wsic{display:flex;align-items:center;justify-content:center;width:44px;height:44px}.wsw{display:block;width:34px;height:34px;border-radius:50%;border:2px solid var(--ink)}
+h3.wsh{font-size:15px;margin:10px 0 6px}.sitem .btn.small{width:auto;padding:7px 12px;font-size:13px;margin:0}
+.lk3{height:230px;padding:0;overflow:hidden;position:relative}.lk3 .r3c{position:absolute;inset:0;width:100%!important;height:100%!important}
 .field.f3d .mon{z-index:1}.field.f3d #meMon{z-index:2}
 .drg-ar.f3d>*:not(.r3c){z-index:1}.drg-ar.f3d .drg-me{z-index:3}.drg-ar.f3d .drg-emb{opacity:.5}
 #meMon svg{transform:scaleX(-1)}
@@ -11297,7 +11301,7 @@ function wildLv(base, boss){ return enemyLv(base, boss).lv; }
 /* 強い相手ほど EXP が多い */
 const xp = n => Math.round(n*(1+((B&&B.wild)?B.wild.lv:1)/15));
 
-const APP_NO = "v106";
+const APP_NO = "v107";
 let save = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===2){ for(const [id,o] of Object.entries(s.owned)) if(o.form==null && SP[id]) o.form = formIdx(id,o.lv); if(!s.wrongEver) s.wrongEver=Object.fromEntries(Object.keys(s.wrong||{}).map(k=>[k,1])); cleanGone(s); return s; } }catch(e){}
@@ -11986,9 +11990,10 @@ function showStarter(){
    ・保存：save.ow（いる場所）・save.hero（見た目）・save.owList（リスト表示にきりかえ）。 */
 const OW_W=11, OW_VH=9, OW_WALK=new Set(["g","p","f","o","c","h","D2"]);
 const HERO_SKIN=["#ffe0bd","#f1c59a","#c98d5e"], HERO_COL=["#e8475a","#3d7bff","#2fa36b","#f0a020","#8f6bff","#ff6ad5"], HERO_HAIR=["#3a2a1e","#7a4a22","#e0b040","#24324a"];
+const OW_TB=12; /* 町の行数（v107で8→12） */
 const OW_SUBJC={"理科":"#3d8bff","社会":"#2fa36b","算数":"#f0a020","国語":"#e8475a"};
 let OWS=null, owRep=null, owSaveT=null;
-function heroCfg(){ const h=save.hero||{}; return {g:h.g==="g"?"g":"b", c:HERO_COL[h.c|0]?h.c|0:0, hr:HERO_HAIR[h.hr|0]?h.hr|0:0, sk:HERO_SKIN[h.sk|0]?h.sk|0:0}; }
+function heroCfg(){ const h=save.hero||{}, w=save.wear||{}; const c=h.c|0; return {g:h.g==="g"?"g":"b", c:(HERO_COL[c]&&(typeof colOwn!=="function"||colOwn(c)))?c:0, hr:HERO_HAIR[h.hr|0]?h.hr|0:0, sk:HERO_SKIN[h.sk|0]?h.sk|0:0, hat:w.hat||"hat_cap", cape:w.cape||"cape_none"}; }
 function heroSVG(d, f, cfg){
   cfg=cfg||heroCfg(); const K="#24324a", C=HERO_COL[cfg.c], H=HERO_HAIR[cfg.hr], S=HERO_SKIN[cfg.sk], G=cfg.g==="g", D=shade(C,-.28);
   const st=`stroke="${K}" stroke-width="1.1" stroke-linejoin="round"`, side=d==="l"||d==="r";
@@ -12021,14 +12026,128 @@ function heroSVG(d, f, cfg){
   if(G) s+=`<path d="M${side?15:15.4} 3.2 l2.6 -1.6 l.2 3 Z M${side?15:15.4} 3.2 l2.8 1.6 l-2.6 1.4Z" fill="#fff" stroke="${K}" stroke-width=".8"/>`;
   return `<svg viewBox="0 0 24 28" aria-hidden="true">${d==="r"?`<g transform="translate(24 0) scale(-1 1)">${s}</g>`:s}</svg>`;
 }
+/* ===== v107: 新しいお店（きせかえ屋・アクセ屋）=====
+   ユーザーの要望：「ショップにお店やさんを増やして」→「新しい品物のお店を作る」
+   ・きせかえ屋：主人公のぼうし・マント・特別な服の色。
+   ・アクセ屋：先頭のなかまの頭につけるアクセサリー。
+   ・町にお店の建物とお店やさん（店員）をふやした。ショップ画面にも「きせかえ」「なかまアクセ」のタブ。
+   ・保存：save.wear = {own:{key:1}, hat, cape, pacc}（新規キー） */
+const WEAR = {
+  hat_cap:{n:"キャップ", k:"hat", p:0, ic:"🧢"},
+  hat_none:{n:"ぼうしなし", k:"hat", p:0, ic:"🙂"},
+  hat_straw:{n:"むぎわらぼうし", k:"hat", p:10, ic:"👒"},
+  hat_knit:{n:"ニットぼう", k:"hat", p:10, ic:"🧶"},
+  hat_ribbon:{n:"大きなリボン", k:"hat", p:15, ic:"🎀"},
+  hat_witch:{n:"まほうつかいのぼうし", k:"hat", p:25, ic:"🧙"},
+  hat_helm:{n:"ゆうしゃのかぶと", k:"hat", p:30, ic:"⛑️"},
+  hat_crown:{n:"おうかん", k:"hat", p:40, ic:"👑"},
+  cape_none:{n:"マントなし", k:"cape", p:0, ic:"🚫"},
+  cape_r:{n:"赤いマント", k:"cape", p:20, ic:"🟥"},
+  cape_b:{n:"青いマント", k:"cape", p:20, ic:"🟦"},
+  cape_w:{n:"てんしのはね", k:"cape", p:35, ic:"🪽"},
+  col_mint:{n:"ミントの服", k:"col", p:10, ci:6},
+  col_black:{n:"くろの服", k:"col", p:15, ci:7},
+  col_white:{n:"しろの服", k:"col", p:15, ci:8},
+  col_gold:{n:"きんの服", k:"col", p:30, ci:9}
+};
+HERO_COL.push("#3fd0c0","#2b2f3a","#f2f2f2","#e8b820"); /* 6〜9 は きせかえ屋で買う色 */
+const PACC = {
+  pa_none:{n:"つけない", p:0},
+  pa_ribbon:{n:"リボン", p:10},
+  pa_flower:{n:"花かんむり", p:12},
+  pa_star:{n:"ほしのかみかざり", p:15},
+  pa_silk:{n:"シルクハット", p:15},
+  pa_halo:{n:"てんしのわっか", p:25},
+  pa_crown:{n:"おうかん", p:30}
+};
+function wearS(){ const w=save.wear||(save.wear={own:{}}); w.own=w.own||{}; return w; }
+function wearOwn(k){ return (WEAR[k]&&WEAR[k].p===0) || (PACC[k]&&PACC[k].p===0) || !!wearS().own[k]; }
+function colOwn(ci){ if(ci<6) return true; const e=Object.entries(WEAR).find(([,w])=>w.ci===ci); return !!(e && wearS().own[e[0]]); }
+function paccSVG(k){
+  const K="#24324a", st=`stroke="${K}" stroke-width="1.6" stroke-linejoin="round"`;
+  let s="";
+  if(k==="pa_ribbon") s=`<path d="M20 14 L7 6 Q4 13 7 20Z" fill="#ff6a9a" ${st}/><path d="M20 14 L33 6 Q36 13 33 20Z" fill="#ff6a9a" ${st}/><circle cx="20" cy="14" r="4" fill="#ff9fc0" ${st}/>`;
+  if(k==="pa_flower") s=[6,13,20,27,34].map((x,i)=>`<circle cx="${x}" cy="${15-(i%2)*3}" r="4.2" fill="${["#ff6a8a","#ffd23f","#fff","#9fd6ff","#ff9fc0"][i]}" ${st}/><circle cx="${x}" cy="${15-(i%2)*3}" r="1.3" fill="#f0a020"/>`).join("");
+  if(k==="pa_star") s=`<path d="M20 3 L23.5 10.5 L31.5 11.3 L25.5 16.6 L27.3 24.4 L20 20.3 L12.7 24.4 L14.5 16.6 L8.5 11.3 L16.5 10.5Z" fill="#ffd23f" ${st}/>`;
+  if(k==="pa_silk") s=`<rect x="12" y="2" width="16" height="16" rx="1.5" fill="#2b2f3a" ${st}/><rect x="12" y="12" width="16" height="3" fill="#e8475a"/><ellipse cx="20" cy="19" rx="15" ry="3.6" fill="#2b2f3a" ${st}/>`;
+  if(k==="pa_halo") s=`<ellipse cx="20" cy="14" rx="15" ry="5" fill="none" stroke="#ffd23f" stroke-width="4"/><ellipse cx="20" cy="14" rx="15" ry="5" fill="none" stroke="#fff3a0" stroke-width="1.4"/>`;
+  if(k==="pa_crown") s=`<path d="M7 21 L5 6 L13 13 L20 3 L27 13 L35 6 L33 21Z" fill="#f0c040" ${st}/><circle cx="20" cy="16" r="2.6" fill="#e8475a" ${st}/>`;
+  return `<svg viewBox="0 0 40 26" aria-hidden="true">${s}</svg>`;
+}
+/* モンスターの絵の「頭のてっぺん」の位置（0〜1）。アクセをのせる場所 */
+const ARTTOP={};
+function artTop(id){
+  const lv=(save.owned[id]&&save.owned[id].lv)||1, key=id+"|"+(typeof formOf==="function"?formOf(id,lv):lv);
+  if(ARTTOP[key]) return ARTTOP[key];
+  let r={t:.15,cx:.5};
+  try{
+    const d=document.createElement("div"); d.style.cssText="position:absolute;left:-9999px;top:0;width:120px;height:120px";
+    d.innerHTML=art(id,lv,{noReal:true}); document.body.appendChild(d);
+    const sv=d.querySelector("svg"), b=sv.getBBox(); d.remove();
+    if(b && b.height>0) r={t:Math.max(0,b.y/120), cx:(b.x+b.width/2)/120};
+  }catch(e){}
+  return ARTTOP[key]=r;
+}
+/* バトル中の自分のモンスター（うしろ姿）にアクセをのせる */
+function paccBattle(){
+  const w=wearS(), k=w.pacc, m=document.getElementById("meMon"); if(!m || !k || k==="pa_none" || !PACC[k]) return;
+  if(m.querySelector(".paccov")) return;
+  const id=save.party[0]; if(!id) return; const T=artTop(id);
+  const o=document.createElement("div"); o.className="paccov"; o.innerHTML=paccSVG(k);
+  o.style.left=((m.classList.contains("mback")?1-T.cx:T.cx)*100)+"%"; o.style.top=(T.t*100)+"%"; m.appendChild(o);
+}
+function wearBuy(k, isP){
+  const it=isP?PACC[k]:WEAR[k]; if(!it || wearOwn(k)) return false; if(save.balls<it.p) return false;
+  save.balls-=it.p; wearS().own[k]=1; wearOn(k, isP); persist(); return true;
+}
+function wearOn(k, isP){
+  const w=wearS(), it=isP?PACC[k]:WEAR[k]; if(!it || !wearOwn(k)) return;
+  if(isP) w.pacc=k;
+  else if(it.k==="hat") w.hat=k;
+  else if(it.k==="cape") w.cape=k;
+  else if(it.k==="col"){ save.hero=save.hero||{}; save.hero.c=it.ci; }
+  persist();
+}
+function wearShopHTML(cat){
+  const w=wearS(), isP=cat==="pacc";
+  if(isP){
+    const lead=save.party[0];
+    return `<div class="shopgrid">${Object.entries(PACC).map(([k,it])=>{ const own=wearOwn(k), on=(w.pacc||"pa_none")===k;
+      return `<div class="card sitem"><div class="sic wsic">${k==="pa_none"?'<span style="font-size:26px">🚫</span>':paccSVG(k)}</div><div class="sin"><b>${esc(it.n)}</b><span class="mini">${it.p?`フラスコ ${it.p}`:'むりょう'}</span></div>
+      ${on?'<button class="btn small" disabled>つけている</button>':own?`<button class="btn small" data-won="${k}" data-wp="1">つける</button>`:`<button class="btn sbuy" data-wbuy="${k}" data-wp="1" ${save.balls<it.p?'disabled':''}>${flaskSVG}${it.p}</button>`}</div>`; }).join("")}</div>
+      <p class="mini">先頭のなかま（${lead?esc(nameOf(lead)):'—'}）の頭につくよ。3Dの町やバトルで見える</p>`;
+  }
+  const grp=[["hat","ぼうし"],["cape","マント・はね"],["col","とくべつな服の色"]];
+  return grp.map(([g,gn])=>`<h3 class="wsh">${gn}</h3><div class="shopgrid">${Object.entries(WEAR).filter(([,it])=>it.k===g).map(([k,it])=>{
+      const own=wearOwn(k), on = g==="hat" ? (w.hat||"hat_cap")===k : g==="cape" ? (w.cape||"cape_none")===k : heroCfg().c===it.ci;
+      const ic = g==="col" ? `<span class="wsw" style="background:${HERO_COL[it.ci]}"></span>` : `<span style="font-size:26px">${it.ic}</span>`;
+      return `<div class="card sitem"><div class="sic wsic">${ic}</div><div class="sin"><b>${esc(it.n)}</b><span class="mini">${it.p?`フラスコ ${it.p}`:'むりょう'}</span></div>
+      ${on?'<button class="btn small" disabled>つけている</button>':own?`<button class="btn small" data-won="${k}">つける</button>`:`<button class="btn sbuy" data-wbuy="${k}" ${save.balls<it.p?'disabled':''}>${flaskSVG}${it.p}</button>`}</div>`; }).join("")}</div>`).join("")
+    + `<p class="mini">「👕 見た目」でもつけかえられるよ</p>`;
+}
+function bindWearShop(rer){
+  app.querySelectorAll("[data-wbuy]").forEach(b=>b.onclick=()=>{ const k=b.dataset.wbuy, P=!!b.dataset.wp; if(wearBuy(k,P)) shopMsg=`「${esc((P?PACC:WEAR)[k].n)}」を買って、つけたよ！`; rer(); });
+  app.querySelectorAll("[data-won]").forEach(b=>b.onclick=()=>{ wearOn(b.dataset.won, !!b.dataset.wp); rer(); });
+}
+/* 見た目画面の3Dプレビュー（くるくる回る） */
+function lookPreview(cfg){
+  const el=document.getElementById("lk3"); if(!el || !r3ok()) return;
+  const S=new THREE.Scene(); S.background=new THREE.Color(0xdff0ff);
+  S.add(new THREE.HemisphereLight(0xffffff,0x88aa77,1.2)); const dl=new THREE.DirectionalLight(0xffffff,1.1); dl.position.set(-2,4,3); S.add(dl);
+  const fl=new THREE.Mesh(new THREE.CircleGeometry(.9,32), r3mat("#bfe6a0")); fl.rotation.x=-Math.PI/2; S.add(fl);
+  const H=heroMesh(cfg); S.add(H.g);
+  const cam=new THREE.PerspectiveCamera(35,1,.1,20); cam.position.set(0,1.0,3.1); cam.lookAt(0,.62,0);
+  const r=r3renderer(); el.appendChild(r.domElement);
+  r3start({tick:(dt,t)=>{ r3fit(cam); H.g.rotation.y=t*.9; H.body.position.y=Math.sin(t*2)*.01; r.render(S,cam); }, stop:()=>w3Dispose(S)});
+}
 /* ---- マップをつくる ---- */
 function owTown(units){
-  const N=units.length, H=2+N*5+8, W=OW_W, g=[...Array(H)].map(()=>Array(W).fill("g")), act={}, zone={}, objs=[];
+  const N=units.length, H=2+N*5+OW_TB, W=OW_W, g=[...Array(H)].map(()=>Array(W).fill("g")), act={}, zone={}, objs=[];
   for(let y=0;y<H;y++){ g[y][0]="T"; g[y][W-1]="T"; }
   for(let x=0;x<W;x++){ g[0][x]="T"; g[1][x]="T"; g[H-1][x]="T"; }
   for(let y=2;y<H-1;y++) g[y][5]="p";
   units.forEach((u,i)=>{
-    const y0=H-8-(i+1)*5, left=i%2===0, cx=left?1:7, dx=left?2:8, sx=left?1:9;
+    const y0=H-OW_TB-(i+1)*5, left=i%2===0, cx=left?1:7, dx=left?2:8, sx=left?1:9;
     for(let yy=y0;yy<y0+3;yy++) for(let xx=cx;xx<cx+3;xx++) g[yy][xx]="B";
     g[y0+2][dx]="D"; for(let xx=Math.min(dx,5);xx<=Math.max(dx,5);xx++) g[y0+3][xx]="p";
     g[y0+3][sx]="s"; act[dx+","+(y0+2)]={t:"castle",u}; act[sx+","+(y0+3)]={t:"info"};
@@ -12041,16 +12160,19 @@ function owTown(units){
     if(r===2){ put(ox,y0,"T"); put(ox+3,y0,"T"); put(ox+1,y0+2,"f"); put(ox+2,y0+2,"f"); put(ox+3,y0+3,"T"); }
     if(r===3){ put(ox+2,y0,"f"); put(ox,y0+1,"T"); put(ox+1,y0+1,"T"); put(ox+3,y0+2,"f"); }
   });
-  const Y=H-8;
-  for(let yy=Y+1;yy<=Y+3;yy++) for(const xx of [1,2,3,7,8,9]) g[yy][xx]="B";
+  const Y=H-OW_TB; /* v107: お店を2つふやして、町を4行高くした */
+  for(const yb of [Y+1,Y+5]) for(let yy=yb;yy<=yb+2;yy++) for(const xx of [1,2,3,7,8,9]) g[yy][xx]="B";
   g[Y+3][2]="D"; g[Y+3][8]="D"; act["2,"+(Y+3)]={t:"shop"}; act["8,"+(Y+3)]={t:"lab"};
-  for(let xx=2;xx<=8;xx++) g[Y+4][xx]="p";
-  for(let xx=3;xx<=7;xx++) g[Y+6][xx]="p";
-  g[Y+5][3]="s"; act["3,"+(Y+5)]={t:"info"}; g[Y+5][7]="f"; g[Y+6][1]="f"; g[Y+6][9]="f"; g[Y][2]="f"; g[Y][8]="f";
-  objs.push({k:"shop",x:1,y:Y+1},{k:"lab",x:7,y:Y+1});
+  g[Y+7][2]="D"; g[Y+7][8]="D"; act["2,"+(Y+7)]={t:"wear"}; act["8,"+(Y+7)]={t:"pacc"};
+  for(let xx=2;xx<=8;xx++){ g[Y+4][xx]="p"; g[Y+8][xx]="p"; }
+  for(let xx=3;xx<=7;xx++) g[Y+10][xx]="p";
+  /* お店やさん（店員）。とびらの横に立っている */
+  for(const [x,y,sh] of [[1,Y+4,"shop"],[9,Y+8,"pacc"],[1,Y+8,"wear"]]){ g[y][x]="n"; act[x+","+y]={t:"npc",sh}; objs.push({k:"npc",x,y,sh}); }
+  g[Y+9][3]="s"; act["3,"+(Y+9)]={t:"info"}; g[Y+9][7]="f"; g[Y+10][1]="f"; g[Y+10][9]="f"; g[Y][2]="f"; g[Y][8]="f";
+  objs.push({k:"shop",x:1,y:Y+1},{k:"lab",x:7,y:Y+1},{k:"wear",x:1,y:Y+5},{k:"pacc",x:7,y:Y+5});
   for(let yy=Y;yy<H;yy++) zone[yy]={t:"town"};
   zone[2]=zone[2]||{t:"top"};
-  return {k:"town", g, act, zone, objs, W, H, sp:[5,Y+6]};
+  return {k:"town", g, act, zone, objs, W, H, sp:[5,Y+10]};
 }
 function owCastle(u){
   const st=u.stages, n=st.length, W=OW_W, H=5*n+9, g=[...Array(H)].map(()=>Array(W).fill("o")), act={}, zone={}, objs=[], mons=[];
@@ -12094,7 +12216,7 @@ function owBuild(units){ /* v105: 位置は小数（3D）。古い保存（マ�
     const px = o.f3 ? o.x : o.x+.5, pz = o.f3 ? M.H-o.yb : M.H-1-o.yb+.5;
     if(okAt(px,pz)){ x=px; y=pz; d=o.d||"u"; }
   } else if(M.k==="town"){ /* はじめて：えらんでいる単元のお城の前から */
-    const i=units.findIndex(u=>u.id===save.region); if(i>=0){ const y0=M.H-8-(i+1)*5; x=(i%2===0?2:8)+.5; y=y0+3.5; }
+    const i=units.findIndex(u=>u.id===save.region); if(i>=0){ const y0=M.H-OW_TB-(i+1)*5; x=(i%2===0?2:8)+.5; y=y0+3.5; }
   }
   OWS={m:M, units, x, y, d, lock:false};
 }
@@ -12112,8 +12234,10 @@ function owGo(sc, x, y, d){ /* 場面をかえる（お城に入る・出る） 
 function owAct(a){
   const M=OWS.m, msg=document.getElementById("owmsg");
   if(a.t==="castle"){ if(OWS.d!=="u") return owMsg(); save.region=a.u.id; const C=owCastle(a.u); return owGo(a.u.id, C.sp[0], C.sp[1], "u"); }
-  if(a.t==="exit"){ const i=OWS.units.findIndex(u=>u.id===M.k), T=owTown(OWS.units), y0=T.H-8-(i+1)*5; return owGo("town", i%2===0?2:8, y0+3, "d"); }
-  if(a.t==="shop"){ owStore(true); OWS=null; tab="plaza"; plazaTab="shop"; return home(); }
+  if(a.t==="exit"){ const i=OWS.units.findIndex(u=>u.id===M.k), T=owTown(OWS.units), y0=T.H-OW_TB-(i+1)*5; return owGo("town", i%2===0?2:8, y0+3, "d"); }
+  if(a.t==="shop"){ owStore(true); OWS=null; tab="plaza"; plazaTab="shop"; if(shopCat==="wear"||shopCat==="pacc") shopCat="move"; return home(); }
+  if(a.t==="wear"||a.t==="pacc"){ owStore(true); OWS=null; tab="plaza"; plazaTab="shop"; shopCat=a.t; return home(); }
+  if(a.t==="npc"){ if(msg) msg.innerHTML=`<b>${{shop:"ショップの店員さん",wear:"きせかえ屋さん",pacc:"アクセ屋さん"}[a.sh]}</b>「${{shop:"わざやどうぐは、となりのとびらから入ってね！",wear:"ぼうしやマントで、主人公をおしゃれにしよう！",pacc:"なかまの頭にかわいいアクセをつけてあげよう！"}[a.sh]}」`; return; }
   if(a.t==="lab"){
     const giftReady=!save.owned.toratch && save.cleared["rika-11|s1"];
     if(giftReady){ owStore(true); OWS=null; return showGift(); }
@@ -12130,7 +12254,7 @@ function owMsg(){
   let h="";
   if(z.t==="unit"){ const u=z.u, done=u.stages.filter(s=>save.cleared[u.id+"|"+s.id]).length, own=Object.keys(u.monsters).filter(k=>save.owned[k]).length;
     h=`<b>${esc(u.label||"第"+u.no+"回")} ${esc(u.region)}城</b>　「${esc(u.title)}」<br>ルート ${done}/${u.stages.length} クリア・なかま ${own}/${Object.keys(u.monsters).length}${save.cleared[u.id+"|boss"]?"・でんせつ ★":""}<br><span class="mini">お城のとびらにむかって歩くと、中に入れるよ</span>`; }
-  else if(z.t==="town") h=`<b>${esc(save.subj)}の町</b><br>左：ショップ（フラスコで道具を買う）　右：ソラノはかせのけんきゅうじょ<br><span class="mini">道を上にすすむと、単元のお城があるよ</span>`;
+  else if(z.t==="town") h=`<b>${esc(save.subj)}の町</b><br>上の左：ショップ　上の右：けんきゅうじょ<br>下の左：きせかえ屋（ぼうし・マント）　下の右：アクセ屋（なかまのアクセ）<br><span class="mini">道を上にすすむと、単元のお城があるよ</span>`;
   else if(z.t==="stage"){ const s=z.s, c=save.cleared[z.u.id+"|"+s.id]||0;
     h=`<b>ルート${z.j+1}「${esc(s.name)}」</b> <span class="owst">${starStr(c)}</span>・${s.qs.length}問<br><span class="mini">${esc(s.note)}</span><br>草むらのモンスターに近づくとバトル！　<button class="owgo" data-s="${s.id}">すぐたたかう</button>`; }
   else if(z.t==="boss"){ const L=z.u.legend; h=`<b>${save.seen[L]?esc(SP[L].forms[0].n):"？？？"}のすみか</b>（でんせつ・ランダム10問）<br>${z.all?"玉座にむかって歩くと、でんせつのモンスターとたたかえる":"ルートを全部クリアすると、岩がなくなるよ"}`; }
@@ -12145,12 +12269,16 @@ function owLook(first){
   const c=owLookTmp=owLookTmp||Object.assign({}, heroCfg());
   const row=(lab,key,arr,fn)=>`<div class="lkrow"><span>${lab}</span><div>${arr.map((v,i)=>`<button class="lk ${c[key]===(fn?v:i)?'on':''}" data-k="${key}" data-v="${fn?v:i}" ${fn?'':`style="background:${v}"`}>${fn?fn(v):''}</button>`).join("")}</div></div>`;
   app.innerHTML=`<h2 class="sec-h">${first?'主人公の見た目をえらぼう':'見た目をかえる'}</h2>
-    <div class="card lkprev">${["d","l","u","r"].map(d=>`<div class="lkh">${heroSVG(d,0,c)}</div>`).join("")}</div>
+    ${r3ok()?`<div class="card lk3" id="lk3"></div>`:`<div class="card lkprev">${["d","l","u","r"].map(d=>`<div class="lkh">${heroSVG(d,0,c)}</div>`).join("")}</div>`}
     ${row("せいべつ","g",["b","g"],v=>v==="b"?"男の子":"女の子")}
-    ${row("ふくの色","c",HERO_COL)}${row("かみの色","hr",HERO_HAIR)}${row("はだの色","sk",HERO_SKIN)}
+    <div class="lkrow"><span>ふくの色</span><div>${HERO_COL.map((v,i)=>colOwn(i)?`<button class="lk ${c.c===i?'on':''}" data-k="c" data-v="${i}" style="background:${v}"></button>`:'').join("")}</div></div>${row("かみの色","hr",HERO_HAIR)}${row("はだの色","sk",HERO_SKIN)}
+    <div class="lkrow"><span>ぼうし</span><div>${Object.entries(WEAR).filter(([k,w])=>w.k==="hat"&&wearOwn(k)).map(([k,w])=>`<button class="lk ${c.hat===k?'on':''}" data-k="hat" data-v="${k}">${w.ic} ${esc(w.n)}</button>`).join("")}</div></div>
+    <div class="lkrow"><span>マント・はね</span><div>${Object.entries(WEAR).filter(([k,w])=>w.k==="cape"&&wearOwn(k)).map(([k,w])=>`<button class="lk ${c.cape===k?'on':''}" data-k="cape" data-v="${k}">${esc(w.n)}</button>`).join("")}</div></div>
+    <p class="mini">ぼうし・マント・とくべつな色は、町の「きせかえ屋」で買えるよ</p>
     <button class="btn go" id="lkok" style="margin-top:14px">これにする！</button>${first?'':'<button class="btn" id="lkno" style="margin-top:8px">やめる</button>'}`;
-  app.querySelectorAll(".lk").forEach(b=>b.onclick=()=>{ const k=b.dataset.k; c[k]=k==="g"?b.dataset.v:+b.dataset.v; owLook(first); });
-  document.getElementById("lkok").onclick=()=>{ save.hero={g:c.g,c:c.c,hr:c.hr,sk:c.sk}; owLookTmp=null; persist(); home(); };
+  app.querySelectorAll(".lk").forEach(b=>b.onclick=()=>{ const k=b.dataset.k; c[k]=(k==="g"||k==="hat"||k==="cape")?b.dataset.v:+b.dataset.v; owLook(first); });
+  lookPreview(c);
+  document.getElementById("lkok").onclick=()=>{ save.hero={g:c.g,c:c.c,hr:c.hr,sk:c.sk}; const w=wearS(); w.hat=c.hat; w.cape=c.cape; owLookTmp=null; persist(); home(); };
   const n=document.getElementById("lkno"); if(n) n.onclick=()=>{ owLookTmp=null; home(); };
 }
 /* ===== v105: 3D（ポケモンZA風）=====
@@ -12247,9 +12375,22 @@ function heroMesh(cfg){
   body.add(sph(.23,S,0,.88,0));
   body.add(sph(.245,Hc,0,.9,-.03,Math.PI*.62));
   if(G){ body.add(sph(.09,Hc,-.23,.8,-.08)); body.add(sph(.09,Hc,.23,.8,-.08)); body.add(box(.36,.3,.12,Hc,0,.76,-.15)); }
-  const cap=sph(.255,C,0,.93,0,Math.PI*.5); body.add(cap);
-  const brim=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.03,16), r3mat(D)); brim.scale.set(1.2,1,1.25); brim.position.set(0,.94,.2); brim.userData.own=true; body.add(brim);
-  body.add(sph(.045,"#ffffff",0,1.08,.12));
+  const hat=cfg.hat||"hat_cap";
+  const cyl=(rt,rb,h,c,x,y,z,seg)=>{ const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||18), r3mat(c)); m.position.set(x,y,z); m.userData.own=true; body.add(m); return m; };
+  const cone=(r,h,c,x,y,z,seg)=>{ const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,seg||16), r3mat(c)); m.position.set(x,y,z); m.userData.own=true; body.add(m); return m; };
+  if(hat==="hat_cap"){
+    const cap=sph(.255,C,0,.93,0,Math.PI*.5); body.add(cap);
+    const brim=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.03,16), r3mat(D)); brim.scale.set(1.2,1,1.25); brim.position.set(0,.94,.2); brim.userData.own=true; body.add(brim);
+    body.add(sph(.045,"#ffffff",0,1.08,.12));
+  } else if(hat==="hat_straw"){ cyl(.44,.44,.03,"#e8c86a",0,1.0,0,24); cyl(.2,.23,.17,"#e8c86a",0,1.1,0); cyl(.235,.235,.05,"#e8475a",0,1.05,0); }
+  else if(hat==="hat_knit"){ body.add(sph(.262,"#e85a7a",0,.93,0,Math.PI*.5)); cyl(.265,.265,.07,"#fff",0,.95,0); body.add(sph(.075,"#ffffff",0,1.2,0)); }
+  else if(hat==="hat_ribbon"){ const a=sph(.1,"#ff6a9a",-.13,1.1,-.04); a.scale.set(1.3,.8,.5); body.add(a); const b2=sph(.1,"#ff6a9a",.13,1.1,-.04); b2.scale.set(1.3,.8,.5); body.add(b2); body.add(sph(.05,"#ff9fc0",0,1.1,-.02)); }
+  else if(hat==="hat_witch"){ cyl(.42,.42,.03,"#5a3a9a",0,1.0,0,24); const c2=cone(.24,.62,"#6a48b0",0,1.32,-.04); c2.rotation.x=-.25; cyl(.245,.25,.06,"#ffd23f",0,1.04,0); }
+  else if(hat==="hat_helm"){ body.add(sph(.27,"#c9ced8",0,.92,0,Math.PI*.52)); cyl(.28,.28,.05,"#9aa2b1",0,.94,0); const h1=cone(.05,.22,"#f0c040",-.24,1.12,0); h1.rotation.z=.6; const h2=cone(.05,.22,"#f0c040",.24,1.12,0); h2.rotation.z=-.6; cyl(.02,.02,.14,"#e8475a",0,1.22,0,8); }
+  else if(hat==="hat_crown"){ cyl(.2,.2,.13,"#f0c040",0,1.1,0); for(let i=0;i<5;i++){ const a=i/5*Math.PI*2; cone(.045,.12,"#f0c040",Math.sin(a)*.18,1.22,Math.cos(a)*.18,6); } body.add(sph(.04,"#e8475a",0,1.1,.2)); }
+  const cape=cfg.cape||"cape_none";
+  if(cape==="cape_r"||cape==="cape_b"){ const cp=box(.46,.56,.03,cape==="cape_r"?"#d83a4a":"#3d6bdf",0,.7,-.27,-.26); cp.rotation.x=.18; body.add(cp); }
+  if(cape==="cape_w"){ for(const sx of [-1,1]){ const wg=box(.34,.2,.03,"#ffffff",sx*.2,.64,-.27); wg.rotation.set(.3,sx*-.4,sx*.5); body.add(wg); const wg2=box(.24,.14,.03,"#eef4ff",sx*.3,.55,-.3); wg2.rotation.set(.3,sx*-.4,sx*.3); body.add(wg2); } }
   body.add(sph(.032,"#24324a",-.085,.88,.21)); body.add(sph(.032,"#24324a",.085,.88,.21));
   body.add(sph(.025,"#ff9fb0",-.14,.83,.18)); body.add(sph(.025,"#ff9fb0",.14,.83,.18));
   g.add(blob(.3));
@@ -12307,13 +12448,13 @@ function w3Castle(o){
   return g;
 }
 function w3House(o){
-  const shop=o.k==="shop", g=new THREE.Group(), C=shop?"#3d7bff":"#e8822f", cx=o.x+1.5, cz=o.y+1.6;
+  const shop=o.k==="shop"||o.k==="wear"||o.k==="pacc", g=new THREE.Group(), C={shop:"#3d7bff",lab:"#e8822f",wear:"#8f6bff",pacc:"#ff6ad5"}[o.k]||"#3d7bff", cx=o.x+1.5, cz=o.y+1.6;
   const add=(geo,c,x,y,z)=>{ const m=new THREE.Mesh(geo, r3mat(c)); m.position.set(x,y,z); m.userData.own=true; g.add(m); return m; };
   add(new THREE.BoxGeometry(2.6,1.4,2.5),"#fff8ee",cx,.7,cz);
   const rf=add(new THREE.ConeGeometry(2.05,1.0,4),C,cx,1.9,cz); rf.rotation.y=Math.PI/4; rf.scale.set(1,1,.95);
   add(new THREE.BoxGeometry(.7,1.0,.08),shop?"#9fd6ff":"#6a4426",cx,.5,cz+1.27);
   for(const sx of [-.85,.85]) add(new THREE.BoxGeometry(.5,.45,.06),"#9fd6ff",cx+sx,.85,cz+1.27);
-  const lb=textSprite(shop?"ショップ":"けんきゅうじょ", null, {s:1.9, bg:"#fff", fg:C}); lb.position.set(cx,3.0,cz+.4); g.add(lb);
+  const lb=textSprite({shop:"ショップ",lab:"けんきゅうじょ",wear:"きせかえ屋",pacc:"アクセ屋"}[o.k], null, {s:1.9, bg:"#fff", fg:C}); lb.position.set(cx,3.0,cz+.4); g.add(lb);
   return g;
 }
 function w3Scene(M){
@@ -12344,7 +12485,13 @@ function w3Scene(M){
   add(w3Inst(r3geo("statue",()=>new THREE.CylinderGeometry(.25,.32,.9,8)), r3mat("#b7bdc9"), L.S, (o,[x,y])=>{ o.position.set(x+.5,.45,y+.5); }));
   add(w3Inst(r3geo("statueH",()=>new THREE.IcosahedronGeometry(.27,0)), r3mat("#c9ced8"), L.S, (o,[x,y])=>{ o.position.set(x+.5,1.05,y+.5); }));
   L.w.forEach(([x,y])=>{ const m=new THREE.Mesh(r3geo("water",()=>new THREE.BoxGeometry(1,.06,1)), R3MAT.water||(R3MAT.water=new THREE.MeshLambertMaterial({color:0x59b4ff, transparent:true, opacity:.85}))); m.position.set(x+.5,.03,y+.5); S.add(m); });
-  for(const o of M.objs) S.add(o.k==="castle"?w3Castle(o):w3House(o));
+  for(const o of M.objs){
+    if(o.k==="castle") S.add(w3Castle(o));
+    else if(o.k==="npc"){ const NP=heroMesh({g:o.sh==="pacc"?"g":"b", c:{shop:1,wear:4,pacc:5}[o.sh], hr:{shop:0,wear:3,pacc:2}[o.sh], sk:1, hat:{shop:"hat_cap",wear:"hat_straw",pacc:"hat_ribbon"}[o.sh], cape:"cape_none"});
+      NP.body.add(new THREE.Mesh(r3geo("apron",()=>new THREE.BoxGeometry(.3,.34,.02)), r3mat("#ffffff"))).position.set(0,.47,.14);
+      NP.g.position.set(o.x+.5,0,o.y+.5); NP.g.rotation.y = o.x<5 ? Math.PI/2 : -Math.PI/2; NP.g.userData.npc=1; S.add(NP.g); }
+    else S.add(w3House(o));
+  }
   if(!town){
     const one=(geo,c,x,y,z)=>{ const m=new THREE.Mesh(geo, r3mat(c)); m.position.set(x,y,z); m.userData.own=true; S.add(m); return m; };
     for(let y=0;y<M.H;y++) for(let x=0;x<M.W;x++){
@@ -12389,6 +12536,10 @@ function w3Mount(units){
   const H=heroMesh(); W.hero=H; H.g.position.set(OWS.x, 0, OWS.y); H.g.rotation.y=W.yaw+Math.PI; W.S.add(H.g);
   const lead=save.party[0]; W.pal=monSprite(lead,{mine:true, s:.75}); W.pal.position.set(OWS.x, 0, OWS.y+.9); W.S.add(W.pal);
   const pb=blob(.28); W.palBlob=pb; W.S.add(pb);
+  { const pk=wearS().pacc; if(lead && pk && pk!=="pa_none" && PACC[pk]){ /* v107: なかまのアクセ */
+      const T=artTop(lead), sv=paccSVG(pk).replace('viewBox="0 0 40 26"','viewBox="0 -7 40 40"');
+      const ac=new THREE.Sprite(new THREE.SpriteMaterial({map:artTex("pacc|"+pk, sv), transparent:true, alphaTest:.05})); ac.scale.set(.3,.3,1); ac.center.set(.5,.3);
+      W.pacc=ac; W.paccOff=[.75*(T.cx-.5), .75*(.92-T.t)]; W.S.add(ac); } }
   /* 歩きまわる野生モンスター（お城の中のルートの部屋） */
   if(!town){
     for(const [yy,z] of Object.entries(M.zone)){
@@ -12483,6 +12634,7 @@ function w3Tick(W, dt, t){
   const dx=tx2-P.position.x, dz=tz2-P.position.z, dd=Math.hypot(dx,dz);
   if(dd>.05){ const k=Math.min(1,dt*(moving?6:3)); P.position.x+=dx*k; P.position.z+=dz*k; }
   P.position.y=Math.abs(Math.sin(t*5))*(dd>1?.08:.02); W.palBlob.position.set(P.position.x,.012,P.position.z);
+  if(W.pacc) W.pacc.position.set(P.position.x+W.paccOff[0], P.position.y+W.paccOff[1], P.position.z);
   /* 野生モンスター */
   for(const m of W.mons){
     m.t-=dt;
@@ -12566,7 +12718,7 @@ function b3Tick(b, dt, t){
   put(w, b.pw.position, 3.3, .9);
   put(m, b.pm.position, 1.9, .8);
 }
-new MutationObserver(()=>{ if(document.getElementById("field")) b3Attach(); }).observe(document.getElementById("app"), {childList:true, subtree:true});
+new MutationObserver(()=>{ if(document.getElementById("field")) b3Attach(); if(document.getElementById("meMon")) paccBattle(); }).observe(document.getElementById("app"), {childList:true, subtree:true});
 /* ---------- adventure map ---------- */
 let resetAsk=false;
 function showMap(){
@@ -14294,7 +14446,7 @@ Object.assign(ITEMS, {
   abcap:{n:"とくせいカプセル", cat:"grow", price:15, d:"なかま1ぴきの とくせいを、すきな とくせいに かえる。「なかま」画面で使う"}
 });
 for(const t of Object.keys(TYPES)) for(const i of [1,2,3,4]){ const k=t+i, M=MOVES[k]; ITEMS["mv_"+k] = {n:`わざのほん「${M.n}」`, cat:"move", t, mv:k, tier:i, price:[0,5,8,15,10][i], d:i===4?`どのタイプのなかまでも1ぴきが、すぐおぼえる（じょうたいのわざ）`:`${TYPES[t]}タイプ（2つ目のタイプもふくむ）のなかま1ぴきが、Lvに関係なくすぐおぼえる`}; }
-const SHOP_CATS = [["move","ふつうのわざ"],["tm","スペシャルわざ"],["stone","しんかの石"],["battle","バトルのどうぐ"],["grow","そだてるどうぐ"]];
+const SHOP_CATS = [["move","ふつうのわざ"],["tm","スペシャルわざ"],["stone","しんかの石"],["battle","バトルのどうぐ"],["grow","そだてるどうぐ"],["wear","きせかえ"],["pacc","なかまアクセ"]];
 function itemSVG(k){
   const it=ITEMS[k], K="#24324a", c=it.t?TCOL[it.t]:"#ffcf3a";
   if(it.cat==="stone") return `<svg viewBox="0 0 40 40"><polygon points="20,3 33,13 29,35 11,35 7,13" fill="${c}" stroke="${K}" stroke-width="2.5" stroke-linejoin="round"/><polygon points="20,3 24,13 20,35 16,13" fill="#fff" opacity=".45"/></svg>`;
@@ -14541,11 +14693,12 @@ function showPlaza(){
     const CATD={move:"なかまのタイプ（2つ目のタイプもふくむ）のわざを、Lvに関係なくおぼえられる。●の数が多いほどつよい（●●●は3コンボで使える）。「じょうたい」はどく・まひ・ねむりや、こうげき・ぼうぎょのアップダウン。「なかま」画面で使う",
       tm:"そのタイプのなかま1ぴきに、スペシャルわざ（いりょく24・2コンボ）をおぼえさせる。「なかま」画面で使う",
       stone:"そのタイプの一部のモンスターを、Lv15 でさいごのすがたにしんかさせる（1回で1こ使う）。「なかま」画面でしんか",
-      battle:"バトル中に使う道具", grow:"なかまをそだてる道具。「なかま」画面で使う"};
+      battle:"バトル中に使う道具", grow:"なかまをそだてる道具。「なかま」画面で使う", wear:"きせかえ屋：主人公のぼうし・マント・服の色。買うとすぐにつけられるよ", pacc:"アクセ屋：先頭のなかまの頭につけるアクセサリー"};
     h+=`<div class="dexcats" style="margin-top:4px">${SHOP_CATS.map(([c,cn])=>`<button class="${shopCat===c?'on':''}" data-sc="${c}">${cn}</button>`).join("")}</div>`;
     h+=`<p class="mini" style="margin:0 0 8px">${CATD[shopCat]}</p>`;
     let list=Object.entries(ITEMS).filter(([,it])=>it.cat===shopCat);
-    if(shopCat==="move"){
+    if(shopCat==="wear"||shopCat==="pacc"){ h+=wearShopHTML(shopCat); }
+    else if(shopCat==="move"){
       const lt=[SP[save.party[0]].type, SP[save.party[0]].type2].filter(Boolean);
       if(!shopType) shopType=lt[0];
       h+=`<div class="dexgrps">${Object.keys(TYPES).map(t=>`<button class="${shopType===t?'on':''}" data-st="${t}">${TYPES[t]}${lt.includes(t)?'<small>せんとう</small>':''}</button>`).join("")}</div>`;
@@ -14582,6 +14735,7 @@ function showPlaza(){
   if(plazaTab==="card") bindCardTab(rer);
   if(plazaTab==="log"){ try{ bindLog(rer); }catch(e){} }
   app.querySelectorAll("[data-sc]").forEach(b=>b.onclick=()=>{ shopCat=b.dataset.sc; rer(); });
+  if(plazaTab==="shop") bindWearShop(rer);
   app.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{ shopType=b.dataset.st; rer(); });
   app.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>{ const k=b.dataset.buy; if(buyItem(k)) shopMsg=`「${esc(ITEMS[k].n)}」を買った！`+(ITEMS[k].cat==="move"||ITEMS[k].cat==="tm"?'　「なかま」画面でおぼえさせよう':''); rer(); });
   const on=app.querySelector(".dexgrps .on"); if(on) on.scrollIntoView({block:"nearest",inline:"center"});
@@ -15356,7 +15510,7 @@ function finishMix(win){
 }
 
 /* ---------- 新しい版のおしらせ（GitHub Pages 版のみ。version.json と比べる） ---------- */
-const APP_VER="20261220060106";
+const APP_VER="20261220101224";
 function checkUpdate(){
   if(APP_VER.startsWith("__") || !/^https?:/.test(location.protocol)) return;
   fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
