@@ -679,6 +679,8 @@ body.dexonly .dexgrid .mcard.unseen, body.dexonly .dexgrid .mcard.seenonly{displ
 .tanirev{display:inline-block;font-size:12px;font-weight:800;background:#ffe3e6;color:#b3263b;border-radius:99px;padding:2px 10px}.tanirev.new{background:#e3f0ff;color:#2a5aa8}
 .taniq{font-size:28px;font-weight:800;text-align:center;margin:14px 0 10px;font-variant-numeric:tabular-nums;line-height:1.5}
 .tanibox-in{display:inline-block;min-width:90px;border-bottom:3px solid #2a5aa8;background:#f2f7ff;border-radius:6px;padding:0 6px;color:#2a5aa8}.tanibox-in.ng{border-color:#d33;background:#fff0f2}
+.kfq{font-size:23px;font-weight:800;margin:12px 0 10px;font-variant-numeric:tabular-nums;line-height:1.75}.kfl{white-space:nowrap}.kfl:not(:first-child){padding-left:.6em}
+.kfb{display:inline-block;min-width:58px;text-align:center;border-bottom:3px solid #9fb6d6;background:#f2f7ff;border-radius:6px;padding:0 5px;color:#2a5aa8;margin:0 2px;cursor:pointer}.kfb.on{border-color:#2a5aa8;background:#dcebff;box-shadow:0 0 0 2px #2a5aa8}.kfb.ng{border-color:#d33;background:#fff0f2}
 .tanimiss{background:#fff5f6;border:2px solid #f3a3ae;border-radius:10px;padding:8px;font-size:14px;margin-bottom:8px;text-align:center}
 .tanikeys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}.tanikeys button{font-size:24px;font-weight:800;padding:10px 0;border-radius:12px;border:2px solid #c9d6e6;background:#f8fbff;color:inherit}
 .qsubtabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 6px}
@@ -11295,7 +11297,7 @@ function wildLv(base, boss){ return enemyLv(base, boss).lv; }
 /* 強い相手ほど EXP が多い */
 const xp = n => Math.round(n*(1+((B&&B.wild)?B.wild.lv:1)/15));
 
-const APP_NO = "v105";
+const APP_NO = "v106";
 let save = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===2){ for(const [id,o] of Object.entries(s.owned)) if(o.form==null && SP[id]) o.form = formIdx(id,o.lv); if(!s.wrongEver) s.wrongEver=Object.fromEntries(Object.keys(s.wrong||{}).map(k=>[k,1])); cleanGone(s); return s; } }catch(e){}
@@ -15354,7 +15356,7 @@ function finishMix(win){
 }
 
 /* ---------- 新しい版のおしらせ（GitHub Pages 版のみ。version.json と比べる） ---------- */
-const APP_VER="20261220041948";
+const APP_VER="20261220060106";
 function checkUpdate(){
   if(APP_VER.startsWith("__") || !/^https?:/.test(location.protocol)) return;
   fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
@@ -15437,18 +15439,98 @@ function tnPick(){
   return out;
 }
 let TG=null;
+/* v106: 計算のくふう（たんいチャレンジのあとに2問）
+   ユーザーの要望：「最初の単位換算3問に加えて、計算の工夫の問題を2問出して　35×18−35×8＝みたいな感じで穴埋めさせるような」
+   ・式の変形の□をうめる。まちがえた問題は単位と同じく 1→3→7→14→30日後にもう一度出す（save.kufu）。 */
+const KF_GAP=[1,3,7,14,30], KF_TYPES=["mi","pl","rt","99","102","pair","split"];
+const KF_NAME={mi:"かけ算をまとめる（ひき算）",pl:"かけ算をまとめる（たし算）",rt:"うしろの数でまとめる",
+  "99":"100に近い数（100−□）","102":"100に近い数（100＋□）",pair:"25×4・125×8 を先に",split:"わけて 25×4 をつくる"};
+function kfSave(){ return save.kufu||(save.kufu={q:{},days:{}}); }
+function kfR(a,b){ return a+Math.floor(Math.random()*(b-a+1)); }
+function kfPk(a){ return a[Math.floor(Math.random()*a.length)]; }
+function kfA(){ let a; do{ a=kfR(12,49); }while(a%10===0); return a; }
+function kfGen(t, p){
+  t=t||kfPk(KF_TYPES); p=p?{...p}:{};
+  let L, ans, sw=[];
+  if(t==="mi"){ if(!p.a){ p.a=kfA(); p.d=kfPk([10,10,20,100]); p.c=p.d===100?kfR(11,48):kfR(3,19); p.b=p.c+p.d; }
+    L=[`${p.a}×${p.b}−${p.a}×${p.c}`,`＝ ${p.a}×（□−□）`,`＝ ${p.a}×□`,`＝ □`]; ans=[p.b,p.c,p.d,p.a*p.d]; }
+  else if(t==="pl"){ if(!p.a){ p.a=kfA(); p.s=kfPk([10,20,100]); do{ p.c=kfR(2,p.s-2); }while(p.c*2===p.s); p.b=p.s-p.c; }
+    L=[`${p.a}×${p.b}＋${p.a}×${p.c}`,`＝ ${p.a}×（□＋□）`,`＝ ${p.a}×□`,`＝ □`]; ans=[p.b,p.c,p.s,p.a*p.s]; sw=[[0,1]]; }
+  else if(t==="rt"){ if(!p.m){ p.m=kfA(); p.s=kfPk([10,20,100]); do{ p.b=kfR(3,p.s-3); }while(p.b*2===p.s); p.c=p.s-p.b; }
+    L=[`${p.b}×${p.m}＋${p.c}×${p.m}`,`＝（□＋□）×${p.m}`,`＝ □×${p.m}`,`＝ □`]; ans=[p.b,p.c,p.s,p.s*p.m]; sw=[[0,1]]; }
+  else if(t==="99"){ if(!p.a){ p.k=kfPk([1,1,2]); p.a=kfA(); }
+    L=[`${100-p.k}×${p.a}`,`＝（□−${p.k}）×${p.a}`,`＝ □−□`,`＝ □`]; ans=[100,100*p.a,p.k*p.a,(100-p.k)*p.a]; }
+  else if(t==="102"){ if(!p.a){ p.k=kfPk([1,2,2,3]); p.a=kfA(); }
+    L=[`${100+p.k}×${p.a}`,`＝（100＋□）×${p.a}`,`＝ □＋□`,`＝ □`]; ans=[p.k,100*p.a,p.k*p.a,(100+p.k)*p.a]; }
+  else if(t==="pair"){ if(!p.A){ const pr=kfPk([[25,4],[25,4],[125,8],[50,2]]); p.A=pr[0]; p.B=pr[1]; p.x=kfA(); p.f=kfR(0,1); }
+    const first=p.f?`${p.B}×${p.x}×${p.A}`:`${p.A}×${p.x}×${p.B}`;
+    L=[first,`＝ ${p.A}×${p.B}×${p.x}`,`＝ □×${p.x}`,`＝ □`]; ans=[p.A*p.B,p.A*p.B*p.x]; }
+  else { /* split */ if(!p.k){ p.m=kfPk([25,25,125]); p.k= p.m===25?kfR(3,19):kfR(2,9); }
+    const q=p.m===25?4:8, n=p.k*q;
+    L=[`${n}×${p.m}`,`＝ □×${q}×${p.m}`,`＝ □×${q*p.m}`,`＝ □`]; ans=[p.k,p.k,p.k*q*p.m]; t="split"; }
+  return {kf:true, t, p, L, ans, sw};
+}
+function kfId(x){ return x.t+"|"+JSON.stringify(x.p); }
+function kfPick(n){
+  const K=kfSave(), d=today(), out=[];
+  const due=Object.entries(K.q).filter(([id,x])=>x.due<=d && KF_TYPES.includes(x.t)).sort((a,b)=>a[1].due<b[1].due?-1:1);
+  for(const [id,x] of due){ if(out.length>=n) break; const g=kfGen(x.t,x.p); g.rev=true; out.push(g); }
+  const used=new Set(out.map(o=>o.t)); let guard=0;
+  while(out.length<n && guard++<50){ const t=kfPk(KF_TYPES.filter(x=>!used.has(x))); const g=kfGen(t); if(!K.q[kfId(g)]){ used.add(t); out.push(g); } }
+  return out;
+}
+function kfFull(x){ let i=0; return x.L.map(l=>l.replace(/□/g,()=>x.ans[i++])).join(" "); }
+function kfDraw(){
+  const ov=document.getElementById("taniov"); if(!ov||!TG) return; const x=TG.qs[TG.i];
+  if(!TG.kin) TG.kin=x.ans.map(()=>""), TG.kac=0;
+  const K=kfSave(), nrev=Object.values(K.q).filter(q=>q.due<=today()).length;
+  let bi=0;
+  const lines=x.L.map(l=>`<div class="kfl">${esc(l).replace(/□/g,()=>{ const i=bi++; return `<span class="kfb ${TG.kac===i?'on':''} ${TG.kng&&TG.kng[i]?'ng':''}" data-bi="${i}">${esc(TG.kin[i])||'&nbsp;'}</span>`; })}</div>`).join("");
+  ov.innerHTML=`<div class="tanibox"><div class="tanihd"><b>🧮 計算のくふう</b><span>${TG.i+1} / ${TG.qs.length}</span></div>
+    <p class="mini" style="margin:2px 0 8px">□に数を入れよう。□をタップすると、そこに入力できるよ${nrev?`（ふくしゅう待ち ${nrev}問）`:''}</p>
+    ${x.rev?'<div class="tanirev">🔁 前にまちがえた問題</div>':`<div class="tanirev new">${KF_NAME[x.t]}</div>`}
+    <div class="kfq">${lines}</div>
+    ${TG.miss?`<div class="tanimiss">✖ せいかいは<br><b>${esc(kfFull(x))}</b><br>赤い□を正しく入れて「けってい」しよう</div>`:''}
+    <div class="tanikeys">${["7","8","9","4","5","6","1","2","3","⌫","0","▶"].map(k=>`<button data-tk="${k}">${k==="▶"?"つぎ▶":k}</button>`).join("")}</div>
+    <button class="btn go" id="tanigo" ${TG.kin.every(v=>v!=="")?'':'disabled'}>けってい</button></div>`;
+  ov.querySelectorAll("[data-bi]").forEach(b=>b.onclick=()=>{ TG.kac=+b.dataset.bi; kfDraw(); });
+  ov.querySelectorAll("[data-tk]").forEach(b=>b.onclick=()=>{ const k=b.dataset.tk, i=TG.kac;
+    if(k==="▶"){ TG.kac=(i+1)%x.ans.length; }
+    else if(k==="⌫") TG.kin[i]=TG.kin[i].slice(0,-1);
+    else if(TG.kin[i].length<7) TG.kin[i]+=k;
+    kfDraw(); });
+  document.getElementById("tanigo").onclick=kfJudge;
+}
+function kfJudge(){
+  const x=TG.qs[TG.i], K=kfSave(), d=today(), n=x.ans.length;
+  const v=TG.kin.map(s=>s===""?NaN:+s), ng=x.ans.map((a,i)=>v[i]!==a);
+  for(const [i,j] of x.sw){ if(v[i]===x.ans[j] && v[j]===x.ans[i]){ ng[i]=false; ng[j]=false; } } // たし算の順番は入れかえてもよい
+  const ok=!ng.some(Boolean), id=kfId(x);
+  if(!TG.miss){
+    const dd=K.days[d]||(K.days[d]=[0,0]); dd[ok?0:1]++;
+    try{ logAns("kufu|"+id, {q:x.L.join(" ")}, ok, kfFull(x), "計算のくふう"); }catch(e){}
+    const q=K.q[id];
+    if(!ok) K.q[id]={t:x.t, p:x.p, box:0, due:tnAddDays(d,1), ng:(q?q.ng:0)+1};
+    else if(q){ q.box++; if(q.box>=KF_GAP.length) delete K.q[id]; else q.due=tnAddDays(d,KF_GAP[q.box]); }
+    persist();
+  }
+  if(!ok){ TG.miss=true; TG.kng=ng; TG.kin=TG.kin.map((s,i)=>ng[i]?"":s); TG.kac=ng.indexOf(true); kfDraw(); return; }
+  TG.kin=null; TG.kng=null; TG.miss=false; TG.inp=""; TG.i++;
+  tnNext();
+}
 function taniGate(){
   try{
-    TG={qs:tnPick(), i:0, inp:"", miss:false, done:0};
+    TG={qs:tnPick().concat(kfPick(2)), i:0, inp:"", miss:false, done:0};
     const ov=document.createElement("div"); ov.id="taniov"; ov.className="taniov"; document.body.appendChild(ov);
     document.body.style.overflow="hidden"; tnDraw();
   }catch(e){ TG=null; const o=document.getElementById("taniov"); if(o) o.remove(); document.body.style.overflow=""; }
 }
 function tnDraw(){
   const ov=document.getElementById("taniov"); if(!ov||!TG) return; const p=TG.qs[TG.i], T=tnSave();
+  if(p.kf) return kfDraw();
   const nrev=Object.values(T.q).filter(x=>x.due<=today()).length;
-  ov.innerHTML=`<div class="tanibox"><div class="tanihd"><b>📏 たんいチャレンジ</b><span>${TG.i+1} / 3</span></div><div class="mini">Lv.${tnLv()} ${TANI_LV[tnLv()]}${tnLv()<6?`（あと${5-(tnSave().run||0)}問つづけて正解でレベルアップ）`:'（さいこうレベル）'}</div>
-    <p class="mini" style="margin:2px 0 8px">3問とけたら、ぼうけんに出発できるよ！${nrev?`（ふくしゅう待ち ${nrev}問）`:''}</p>
+  ov.innerHTML=`<div class="tanibox"><div class="tanihd"><b>📏 たんいチャレンジ</b><span>${TG.i+1} / ${TG.qs.length}</span></div><div class="mini">Lv.${tnLv()} ${TANI_LV[tnLv()]}${tnLv()<6?`（あと${5-(tnSave().run||0)}問つづけて正解でレベルアップ）`:'（さいこうレベル）'}</div>
+    <p class="mini" style="margin:2px 0 8px">${TG.qs.length}問とけたら、ぼうけんに出発できるよ！${nrev?`（ふくしゅう待ち ${nrev}問）`:''}</p>
     ${p.rev?'<div class="tanirev">🔁 前にまちがえた問題</div>':`<div class="tanirev new">${TANI_U[p.dm].name}</div>`}
     <div class="taniq">${esc(tnQText(p)).replace("□",`<span class="tanibox-in ${TG.miss?'ng':''}">${esc(TG.inp)||'&nbsp;'}</span>`)}</div>
     ${TG.miss?`<div class="tanimiss">✖ せいかいは <b>${esc(tnAns(p))} ${esc(p.t)}</b><br><small>${esc(TANI_HINT[p.dm])}</small><br>正しい答えを入れて「けってい」しよう</div>`:''}
@@ -15472,10 +15554,13 @@ function tnJudge(){
   }
   if(!ok){ TG.miss=true; TG.inp=""; tnDraw(); return; }
   TG.i++; TG.inp=""; TG.miss=false;
-  if(TG.i<3){ tnDraw(); return; }
-  save.balls+=3; persist();
+  tnNext();
+}
+function tnNext(){
+  if(TG.i<TG.qs.length){ tnDraw(); return; }
+  save.balls+=TG.qs.length; persist();
   const ov=document.getElementById("taniov");
-  ov.innerHTML=`<div class="tanibox" style="text-align:center"><h2 style="margin:6px 0">たんいチャレンジ クリア！</h2><p>フラスコ +3</p>${TG.lvup?`<p style="font-weight:800;color:#d9822b">⬆ レベルアップ！ Lv.${TG.lvup} ${TANI_LV[TG.lvup]}になったよ</p>`:''}<button class="btn go" id="tanigo">ぼうけんへ！</button></div>`;
+  ov.innerHTML=`<div class="tanibox" style="text-align:center"><h2 style="margin:6px 0">たんい・計算チャレンジ クリア！</h2><p>フラスコ +${TG.qs.length}</p>${TG.lvup?`<p style="font-weight:800;color:#d9822b">⬆ レベルアップ！ Lv.${TG.lvup} ${TANI_LV[TG.lvup]}になったよ</p>`:''}<button class="btn go" id="tanigo">ぼうけんへ！</button></div>`;
   document.getElementById("tanigo").onclick=()=>{ ov.remove(); document.body.style.overflow=""; TG=null; home(); };
 }
 
