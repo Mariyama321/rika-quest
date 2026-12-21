@@ -11301,7 +11301,7 @@ function wildLv(base, boss){ return enemyLv(base, boss).lv; }
 /* 強い相手ほど EXP が多い */
 const xp = n => Math.round(n*(1+((B&&B.wild)?B.wild.lv:1)/15));
 
-const APP_NO = "v108";
+const APP_NO = "v109";
 let save = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.v===2){ for(const [id,o] of Object.entries(s.owned)) if(o.form==null && SP[id]) o.form = formIdx(id,o.lv); if(!s.wrongEver) s.wrongEver=Object.fromEntries(Object.keys(s.wrong||{}).map(k=>[k,1])); cleanGone(s); return s; } }catch(e){}
@@ -12136,7 +12136,7 @@ function lookPreview(cfg){
   S.add(new THREE.HemisphereLight(0xffffff,0x88aa77,1.2)); const dl=new THREE.DirectionalLight(0xffffff,1.1); dl.position.set(-2,4,3); S.add(dl);
   const fl=new THREE.Mesh(new THREE.CircleGeometry(.9,32), r3mat("#bfe6a0")); fl.rotation.x=-Math.PI/2; S.add(fl);
   const H=heroMesh(cfg); S.add(H.g);
-  const cam=new THREE.PerspectiveCamera(35,1,.1,20); cam.position.set(0,1.0,3.3); cam.lookAt(0,.66,0);
+  const cam=new THREE.PerspectiveCamera(35,1,.1,20); cam.position.set(0,.85,2.9); cam.lookAt(0,.56,0);
   const r=r3renderer(); el.appendChild(r.domElement);
   r3start({tick:(dt,t)=>{ r3fit(cam); H.g.rotation.y=t*.9; H.body.position.y=Math.sin(t*2)*.01; r.render(S,cam); }, stop:()=>w3Dispose(S)});
 }
@@ -12356,82 +12356,94 @@ function blob(r){
   m.rotation.x=-Math.PI/2; m.scale.set(r*2,r*2,1); m.position.y=.012; return m;
 }
 /* ---- 主人公（3Dモデル） ---- */
-function heroMesh(cfg){ /* v108: 人をリアルに（頭身を上げ、ひざ・ひじ・首・手・顔のパーツ・前がみをつけた） */
+/* v109: アニメ・ポケモン風の人（v108はリアルすぎてこわいとのことで変更）
+   大きめの頭（約4頭身）・大きな黒目とハイライト・鼻なし・トゥーン（アニメ）の影・りんかく線 */
+let TOON_G=null;
+function toonMat(c){
+  const k="toon|"+c; if(R3MAT[k]) return R3MAT[k];
+  if(!TOON_G){ TOON_G=new THREE.DataTexture(new Uint8Array([150,150,150,255, 215,215,215,255, 255,255,255,255]),3,1,THREE.RGBAFormat); TOON_G.minFilter=TOON_G.magFilter=THREE.NearestFilter; TOON_G.needsUpdate=true; }
+  return R3MAT[k]=new THREE.MeshToonMaterial({color:c, gradientMap:TOON_G});
+}
+function olMat(){ return R3MAT.ol||(R3MAT.ol=new THREE.MeshBasicMaterial({color:0x24324a, side:THREE.BackSide})); }
+function addOutline(m, t){ /* 法線方向に少しふくらませた黒い面をうらがわに描く（アニメのりんかく線） */
+  const ge=m.geometry.clone(), p=ge.attributes.position, n=ge.attributes.normal; if(!n) return;
+  for(let i=0;i<p.count;i++) p.setXYZ(i, p.getX(i)+n.getX(i)*t, p.getY(i)+n.getY(i)*t, p.getZ(i)+n.getZ(i)*t);
+  const o=new THREE.Mesh(ge, olMat()); o.userData.own=true; m.add(o);
+}
+function heroMesh(cfg){
   cfg=cfg||heroCfg(); const C=HERO_COL[cfg.c], Hc=HERO_HAIR[cfg.hr], S=HERO_SKIN[cfg.sk], G=cfg.g==="g";
-  const D="#"+new THREE.Color(C).multiplyScalar(.7).getHexString(), Sd="#"+new THREE.Color(S).multiplyScalar(.88).getHexString();
+  const D="#"+new THREE.Color(C).multiplyScalar(.7).getHexString(), Sd="#"+new THREE.Color(S).multiplyScalar(.9).getHexString();
   const PANT=G?"#2f3f66":"#3b4a6b";
   const g=new THREE.Group(), body=new THREE.Group(); g.add(body);
-  const own=m=>{ m.userData.own=true; return m; };
-  const mesh=(geo,c,x,y,z,par)=>{ const m=own(new THREE.Mesh(geo, r3mat(c))); m.position.set(x,y,z); (par||body).add(m); return m; };
-  const cap=(r,len,c,x,y,z,par,down)=>{ const ge=new THREE.CapsuleGeometry(r,len,6,14); if(down) ge.translate(0,-(len/2+r*.6),0); return mesh(ge,c,x,y,z,par); };
-  const sph=(r,c,x,y,z,par,ph)=>mesh(new THREE.SphereGeometry(r,20,14,0,Math.PI*2,0,ph||Math.PI),c,x,y,z,par);
+  const mesh=(geo,c,x,y,z,par,ol)=>{ const m=new THREE.Mesh(geo, toonMat(c)); m.userData.own=true; m.position.set(x,y,z); (par||body).add(m); if(ol!==0) addOutline(m, ol||.008); return m; };
+  const flat=(geo,c,x,y,z,par)=>{ const m=new THREE.Mesh(geo, r3mat(c)); m.userData.own=true; m.position.set(x,y,z); (par||body).add(m); return m; };
+  const cap=(r,len,c,x,y,z,par,down,ol)=>{ const ge=new THREE.CapsuleGeometry(r,len,6,14); if(down) ge.translate(0,-(len/2+r*.5),0); return mesh(ge,c,x,y,z,par,ol); };
+  const sph=(r,c,x,y,z,par,ph,ol)=>mesh(new THREE.SphereGeometry(r,22,16,0,Math.PI*2,0,ph||Math.PI),c,x,y,z,par,ol);
   const piv=(x,y,z,par)=>{ const p=new THREE.Group(); p.position.set(x,y,z); (par||body).add(p); return p; };
-  /* あし（もも→ひざ→すね→くつ） */
+  /* あし */
   const leg=(sx)=>{
-    const hip=piv(sx*.075,.62,0);
-    cap(.058,.2,G?S:PANT,0,0,0,hip,true);
-    const knee=piv(0,-.3,0,hip);
-    cap(.05,.2,G?S:PANT,0,0,0,knee,true);
-    if(G){ const so=mesh(new THREE.CylinderGeometry(.053,.05,.1,14),"#ffffff",0,-.25,0,knee); }
-    const sh=mesh(new THREE.SphereGeometry(.07,16,10),"#f4f4f4",0,-.3,.03,knee); sh.scale.set(.85,.55,1.45);
-    const so2=mesh(new THREE.BoxGeometry(.11,.025,.2),D,0,-.33,.03,knee);
+    const hip=piv(sx*.065,.42,0);
+    cap(.058,.1,G?S:PANT,0,0,0,hip,true);
+    const knee=piv(0,-.17,0,hip);
+    cap(.052,.08,G?S:PANT,0,0,0,knee,true);
+    if(G) mesh(new THREE.CylinderGeometry(.056,.054,.07,14),"#ffffff",0,-.13,0,knee,0);
+    const sh=sph(.075,"#f4f4f4",0,-.19,.025,knee); sh.scale.set(.9,.6,1.35);
+    const so=flat(new THREE.BoxGeometry(.12,.025,.19),D,0,-.22,.025,knee);
     return {hip, knee};
   };
   const LL=leg(-1), LR=leg(1);
-  /* こし・どう */
-  if(G){ mesh(new THREE.CylinderGeometry(.13,.2,.2,18),D,0,.6,0); }
-  else { const sh=mesh(new THREE.CylinderGeometry(.135,.14,.14,18),PANT,0,.64,0); sh.scale.z=.8; }
-  const torso=mesh(new THREE.CapsuleGeometry(.13,.2,6,18),C,0,.83,0); torso.scale.set(1.05,1,.72);
-  mesh(new THREE.CylinderGeometry(.06,.07,.03,14),D,0,1.0,0);
-  mesh(new THREE.CylinderGeometry(.045,.05,.08,12),S,0,1.03,0);
+  /* どう */
+  if(G) mesh(new THREE.CylinderGeometry(.11,.18,.17,18),D,0,.43,0);
+  else { const sh=mesh(new THREE.CylinderGeometry(.12,.125,.11,18),PANT,0,.45,0); sh.scale.z=.82; }
+  const torso=mesh(new THREE.CapsuleGeometry(.115,.09,6,18),C,0,.585,0); torso.scale.set(1.05,1,.8);
+  mesh(new THREE.CylinderGeometry(.05,.06,.025,14),D,0,.7,0,null,0);
   /* リュック */
-  const bp=mesh(new THREE.CapsuleGeometry(.1,.1,4,12),D,0,.84,-.12); bp.scale.set(1.15,1,.55);
-  for(const sx of [-1,1]){ const st=mesh(new THREE.BoxGeometry(.025,.26,.02),"#24324a",sx*.07,.86,.085); st.rotation.x=-.08; }
-  /* うで（かた→ひじ→手） */
+  const bp=mesh(new THREE.CapsuleGeometry(.09,.07,4,12),D,0,.6,-.1); bp.scale.set(1.15,1,.6);
+  for(const sx of [-1,1]) flat(new THREE.BoxGeometry(.024,.2,.02),"#24324a",sx*.065,.61,.088).rotation.x=-.1;
+  /* うで */
   const arm=(sx)=>{
-    const sh=piv(sx*.17,.95,0);
-    sph(.047,C,0,-.005,0,sh);
-    cap(.042,.1,C,0,0,0,sh,true);
-    const el=piv(0,-.17,0,sh); el.rotation.x=-.25;
-    cap(.036,.12,S,0,0,0,el,true);
-    sph(.042,S,0,-.2,.01,el);
-    sh.rotation.z=sx*.08;
+    const sh=piv(sx*.14,.67,0);
+    cap(.042,.05,C,0,.01,0,sh,true);
+    const el=piv(0,-.1,0,sh); el.rotation.x=-.2;
+    cap(.036,.05,S,0,0,0,el,true);
+    sph(.045,S,0,-.1,.005,el);
+    sh.rotation.z=sx*.12;
     return {sh, el};
   };
   const AL=arm(-1), AR=arm(1);
-  /* 頭 */
-  const head=piv(0,1.17,0);
-  const sk=sph(.125,S,0,0,0,head); sk.scale.set(.95,1.05,1);
-  const jaw=sph(.1,S,0,-.05,.02,head); jaw.scale.set(.85,.8,.9);
+  /* 頭（大きめ） */
+  const head=piv(0,.9,0);
+  const sk=sph(.17,S,0,0,0,head,0,.01); sk.scale.set(1,.98,.95);
+  const chk=sph(.13,S,0,-.06,.03,head,0,0); chk.scale.set(1,.75,.9);
   for(const sx of [-1,1]){
-    const ear=sph(.028,Sd,sx*.12,-.01,0,head); ear.scale.set(.6,1,.8);
-    const ew=sph(.028,"#ffffff",sx*.045,.005,.105,head); ew.scale.set(1,1.15,.45);
-    const ir=sph(.019,"#3a2a1e",sx*.045,.002,.116,head); ir.scale.set(1,1.2,.5);
-    sph(.006,"#ffffff",sx*.04,.012,.124,head);
-    const br=mesh(new THREE.BoxGeometry(.045,.01,.012),Hc,sx*.047,.047,.112,head); br.rotation.z=sx*-.12;
-    sph(.016,"#ff9fb0",sx*.07,-.04,.095,head).material=R3MAT.blush||(R3MAT.blush=new THREE.MeshBasicMaterial({color:0xff9fb0, transparent:true, opacity:.45}));
+    sph(.03,Sd,sx*.165,-.01,0,head,0,0).scale.set(.55,1,.8);
+    const ey=flat(new THREE.SphereGeometry(.042,18,14),"#2a1e16",sx*.064,-.014,.147,head); ey.scale.set(.78,1.3,.35);
+    const ir=flat(new THREE.SphereGeometry(.024,14,10),"#6a4a30",sx*.064,-.034,.157,head); ir.scale.set(.9,.9,.3);
+    flat(new THREE.SphereGeometry(.014,12,8),"#ffffff",sx*.064-.012,.01,.161,head);
+    flat(new THREE.SphereGeometry(.006,10,8),"#ffffff",sx*.062+.01,-.035,.162,head);
+    const ls=flat(new THREE.BoxGeometry(.068,.012,.012),"#24324a",sx*.064,.042,.15,head); ls.rotation.z=sx*-.18;
+    const bl=flat(new THREE.SphereGeometry(.022,12,8),"#ff9fb0",sx*.1,-.06,.13,head); bl.scale.set(1.3,.6,.3); bl.material=R3MAT.blush||(R3MAT.blush=new THREE.MeshBasicMaterial({color:0xff9fb0, transparent:true, opacity:.5}));
   }
-  const ns=sph(.012,Sd,0,-.025,.122,head);
-  const mo=mesh(new THREE.TorusGeometry(.018,.005,6,12,Math.PI),"#c0505a",0,-.062,.108,head); mo.rotation.z=Math.PI;
-  /* かみ */
-  const hr=sph(.134,Hc,0,.012,-.01,head,Math.PI*.58); hr.scale.set(1,1.05,1.04);
-  const back=sph(.128,Hc,0,-.02,-.035,head); back.scale.set(.98,1,.85);
-  for(const [x,y,r] of [[-.07,.075,.05],[-.02,.085,.055],[.035,.083,.052],[.08,.07,.045]]){ const b=sph(r,Hc,x,y,.07,head); b.scale.set(1,.7,.6); }
-  for(const sx of [-1,1]){ const sd=sph(.045,Hc,sx*.11,.01,.03,head); sd.scale.set(.5,1.3,.8); }
+  const mo=flat(new THREE.TorusGeometry(.02,.006,6,12,Math.PI),"#a8404a",0,-.085,.148,head); mo.rotation.z=Math.PI;
+  /* かみ（ふんわり・とげとげの前がみ） */
+  const hr=sph(.18,Hc,0,.02,-.012,head,Math.PI*.56,.01); hr.scale.set(1.02,1.04,1.04);
+  const back=sph(.172,Hc,0,-.025,-.04,head,0,.01); back.scale.set(1,1,.86);
+  for(const [x,y,r,rz] of [[-.1,.08,.065,.5],[-.04,.1,.07,.15],[.03,.1,.068,-.15],[.095,.08,.06,-.5]]){ const b=sph(r,Hc,x,y,.09,head,0,.008); b.scale.set(.85,.75,.55); b.rotation.z=rz; }
+  for(const sx of [-1,1]){ const sd=sph(.06,Hc,sx*.15,-.02,.04,head,0,.008); sd.scale.set(.5,1.25,.8); }
   if(G){
-    const lg=mesh(new THREE.CapsuleGeometry(.1,.18,4,14),Hc,0,-.14,-.07,head); lg.scale.set(1.15,1,.5);
-    for(const sx of [-1,1]){ const tl=cap(.035,.12,Hc,sx*.12,-.08,-.02,head); }
+    const lg=cap(.13,.12,Hc,0,-.16,-.08,head); lg.scale.set(1.1,1,.5);
+    for(const sx of [-1,1]){ const tl=cap(.045,.1,Hc,sx*.17,-.1,-.03,head); tl.rotation.z=sx*.15; }
   }
-  /* ぼうし（前のモデルの座標を頭の中心に合わせて縮小） */
-  const hg=piv(0,0,0,head); hg.scale.setScalar(.56); hg.position.set(0,-.88*.56+.005,0);
+  /* ぼうし（前のモデルの座標を頭に合わせて縮小） */
+  const hg=piv(0,0,0,head); hg.scale.setScalar(.74); hg.position.set(0,-.88*.74+.012,0);
   const hat=cfg.hat||"hat_cap";
-  const box=(w,h,d,c,x,y,z,py,par)=>{ const ge=new THREE.BoxGeometry(w,h,d); if(py) ge.translate(0,py,0); return mesh(ge,c,x,y,z,par||hg); };
-  const cyl=(rt,rb,h,c,x,y,z,seg)=>mesh(new THREE.CylinderGeometry(rt,rb,h,seg||18),c,x,y,z,hg);
-  const cone=(r,h,c,x,y,z,seg)=>mesh(new THREE.ConeGeometry(r,h,seg||16),c,x,y,z,hg);
-  const hs=(r,c,x,y,z,ph)=>sph(r,c,x,y,z,hg,ph);
+  const box=(w,h,d,c,x,y,z,py,par)=>{ const ge=new THREE.BoxGeometry(w,h,d); if(py) ge.translate(0,py,0); return mesh(ge,c,x,y,z,par||hg,0); };
+  const cyl=(rt,rb,h,c,x,y,z,seg)=>mesh(new THREE.CylinderGeometry(rt,rb,h,seg||18),c,x,y,z,hg,.008);
+  const cone=(r,h,c,x,y,z,seg)=>mesh(new THREE.ConeGeometry(r,h,seg||16),c,x,y,z,hg,.008);
+  const hs=(r,c,x,y,z,ph)=>sph(r,c,x,y,z,hg,ph,.01);
   if(hat==="hat_cap"){
     hs(.255,C,0,.93,0,Math.PI*.5);
-    const brim=mesh(new THREE.CylinderGeometry(.16,.16,.03,16),D,0,.94,.2,hg); brim.scale.set(1.2,1,1.25);
+    const brim=mesh(new THREE.CylinderGeometry(.16,.16,.03,16),D,0,.94,.2,hg,.008); brim.scale.set(1.2,1,1.25);
     hs(.045,"#ffffff",0,1.08,.12);
   } else if(hat==="hat_straw"){ cyl(.44,.44,.03,"#e8c86a",0,1.0,0,24); cyl(.2,.23,.17,"#e8c86a",0,1.1,0); cyl(.235,.235,.05,"#e8475a",0,1.05,0); }
   else if(hat==="hat_knit"){ hs(.262,"#e85a7a",0,.93,0,Math.PI*.5); cyl(.265,.265,.07,"#fff",0,.95,0); hs(.075,"#ffffff",0,1.2,0); }
@@ -12441,9 +12453,9 @@ function heroMesh(cfg){ /* v108: 人をリアルに（頭身を上げ、ひざ�
   else if(hat==="hat_crown"){ cyl(.2,.2,.13,"#f0c040",0,1.1,0); for(let i=0;i<5;i++){ const a=i/5*Math.PI*2; cone(.045,.12,"#f0c040",Math.sin(a)*.18,1.22,Math.cos(a)*.18,6); } hs(.04,"#e8475a",0,1.1,.2); }
   /* マント・はね */
   const cape=cfg.cape||"cape_none";
-  if(cape==="cape_r"||cape==="cape_b"){ const cp=box(.34,.5,.02,cape==="cape_r"?"#d83a4a":"#3d6bdf",0,.99,-.16,-.25,body); cp.rotation.x=.16; }
-  if(cape==="cape_w"){ for(const sx of [-1,1]){ const wg=box(.3,.17,.02,"#ffffff",sx*.17,.88,-.2,0,body); wg.rotation.set(.3,sx*-.4,sx*.5); const wg2=box(.21,.12,.02,"#eef4ff",sx*.25,.8,-.22,0,body); wg2.rotation.set(.3,sx*-.4,sx*.3); } }
-  g.add(blob(.3));
+  if(cape==="cape_r"||cape==="cape_b"){ const cp=box(.3,.36,.02,cape==="cape_r"?"#d83a4a":"#3d6bdf",0,.7,-.14,-.18,body); cp.rotation.x=.18; }
+  if(cape==="cape_w"){ for(const sx of [-1,1]){ const wg=box(.26,.15,.02,"#ffffff",sx*.15,.64,-.18,0,body); wg.rotation.set(.3,sx*-.4,sx*.5); const wg2=box(.18,.1,.02,"#eef4ff",sx*.22,.57,-.2,0,body); wg2.rotation.set(.3,sx*-.4,sx*.3); } }
+  g.add(blob(.28));
   return {g, body, head, legL:LL.hip, legR:LR.hip, kneeL:LL.knee, kneeR:LR.knee, armL:AL.sh, armR:AR.sh, elL:AL.el, elR:AR.el};
 }
 /* ---- 3Dワールド ---- */
@@ -12538,7 +12550,7 @@ function w3Scene(M){
   for(const o of M.objs){
     if(o.k==="castle") S.add(w3Castle(o));
     else if(o.k==="npc"){ const NP=heroMesh({g:o.sh==="pacc"?"g":"b", c:{shop:1,wear:4,pacc:5}[o.sh], hr:{shop:0,wear:3,pacc:2}[o.sh], sk:1, hat:{shop:"hat_cap",wear:"hat_straw",pacc:"hat_ribbon"}[o.sh], cape:"cape_none"});
-      { const ap=new THREE.Mesh(r3geo("apron2",()=>new THREE.BoxGeometry(.22,.3,.015)), r3mat("#ffffff")); ap.position.set(0,.74,.1); NP.body.add(ap); }
+      { const ap=new THREE.Mesh(r3geo("apron2",()=>new THREE.BoxGeometry(.22,.3,.015)), r3mat("#ffffff")); ap.position.set(0,.53,.095); ap.scale.set(.9,.8,1); NP.body.add(ap); }
       NP.g.position.set(o.x+.5,0,o.y+.5); NP.g.rotation.y = o.x<5 ? Math.PI/2 : -Math.PI/2; NP.g.userData.npc=1; S.add(NP.g); }
     else S.add(w3House(o));
   }
@@ -15562,7 +15574,7 @@ function finishMix(win){
 }
 
 /* ---------- 新しい版のおしらせ（GitHub Pages 版のみ。version.json と比べる） ---------- */
-const APP_VER="20261221121830";
+const APP_VER="20261221122739";
 function checkUpdate(){
   if(APP_VER.startsWith("__") || !/^https?:/.test(location.protocol)) return;
   fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
